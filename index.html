@@ -146,20 +146,20 @@
   <!-- 選択中カードのコンテキストメニュー -->
   <div id="cardContextMenu" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-1.5 flex items-center gap-2 z-50">
     <span class="text-[11px] font-bold text-slate-400">タグ変更:</span>
-    <button onclick="changeSelectedCardType('idea')" class="px-2 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200">💡 アイデア</button>
-    <button onclick="changeSelectedCardType('fact')" class="px-2 py-1 rounded-md text-xs font-bold bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200">📊 根拠・事実</button>
-    <button onclick="changeSelectedCardType('question')" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200">❓ 疑問・課題</button>
-    <button onclick="changeSelectedCardType('summary')" class="px-2 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200">📌 まとめ</button>
+    <button onclick="changeSelectedCardType('idea')" class="px-2 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer">💡 アイデア</button>
+    <button onclick="changeSelectedCardType('fact')" class="px-2 py-1 rounded-md text-xs font-bold bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200 cursor-pointer">📊 根拠・事実</button>
+    <button onclick="changeSelectedCardType('question')" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200 cursor-pointer">❓ 疑問・課題</button>
+    <button onclick="changeSelectedCardType('summary')" class="px-2 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 cursor-pointer">📌 まとめ</button>
     <div class="w-px h-4 bg-slate-200 mx-1"></div>
-    <button onclick="deleteSelectedCard()" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">🗑 削除</button>
+    <button onclick="deleteSelectedCard()" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">🗑 削除</button>
   </div>
 
   <!-- メインキャンバス領域 -->
-  <main id="viewport" class="flex-1 relative overflow-hidden dot-grid cursor-grab">
+  <main id="viewport" class="flex-1 relative overflow-hidden dot-grid">
     <div id="boardWorld" class="absolute top-0 left-0 origin-top-left" style="width: 2400px; height: 1600px;">
       
       <!-- ボード上部の共通テーマ見出し -->
-      <div class="absolute left-[120px] top-[50px] w-[1760px] bg-white/90 backdrop-blur border-l-4 border-indigo-600 rounded-r-xl px-5 py-3 shadow-sm flex items-center justify-between">
+      <div class="absolute left-[120px] top-[50px] w-[1760px] bg-white/90 backdrop-blur border-l-4 border-indigo-600 rounded-r-xl px-5 py-3 shadow-sm flex items-center justify-between" style="z-index: 10;">
         <div>
           <div class="font-bold text-slate-900 text-base">探究テーマ：わたしたちの地域の防災・減災マップ（課題発見〜解決策の提案）</div>
           <div class="text-xs text-slate-500 mt-0.5">自分のエリアにパスコードでログインして考えを整理しましょう。作業中は右上のボタンでカーテンを閉めて隠すこともできます。</div>
@@ -169,8 +169,8 @@
         </div>
       </div>
 
-      <!-- 生徒エリア枠コンテナ -->
-      <div id="zonesLayer"></div>
+      <!-- 生徒エリア背景枠コンテナ -->
+      <div id="zonesBgLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 5;"></div>
 
       <!-- 手描き線 SVG レイヤー -->
       <svg id="strokesLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 15;"></svg>
@@ -189,6 +189,9 @@
 
       <!-- カーテン（目隠し）オーバーレイコンテナ -->
       <div id="curtainsLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 30;"></div>
+
+      <!-- 生徒エリアヘッダー＆操作ボタン層（最前面で確実にクリック可能にする） -->
+      <div id="zonesHeaderLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 35;"></div>
     </div>
 
     <!-- トースト通知 -->
@@ -197,7 +200,7 @@
     </div>
 
     <!-- ズーム表示 -->
-    <div class="fixed bottom-20 right-4 bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 shadow-sm z-40 flex items-center gap-2">
+    <div class="fixed bottom-20 right-4 bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 shadow-sm z-40 flex items-center gap-2 cursor-default">
       <button onclick="zoomBy(-0.1)" class="hover:text-indigo-600 px-1 cursor-pointer">－</button>
       <span id="zoomLabel">100%</span>
       <button onclick="zoomBy(0.1)" class="hover:text-indigo-600 px-1 cursor-pointer">＋</button>
@@ -205,7 +208,7 @@
   </main>
 
   <!-- 下部ツールバー -->
-  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 max-w-[96vw] bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 z-50 overflow-x-auto no-scrollbar">
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 max-w-[96vw] bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 z-50 overflow-x-auto no-scrollbar cursor-default">
     <button id="toolSelect" onclick="setTool('select')" class="tool-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white whitespace-nowrap shrink-0 cursor-pointer transition">
       <span>↖</span><span>選択・移動</span>
     </button>
@@ -253,7 +256,7 @@
   </footer>
 
   <!-- ① パスコード認証モーダル -->
-  <div id="authModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+  <div id="authModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 cursor-default">
     <div id="authModalBox" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 text-center">
       <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mx-auto mb-3">
         🔐
@@ -286,7 +289,7 @@
   </div>
 
   <!-- ② 先生専用：パスコード一括管理モーダル -->
-  <div id="passcodeManagerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+  <div id="passcodeManagerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 cursor-default">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div class="flex items-center gap-2">
@@ -301,7 +304,6 @@
       </p>
 
       <div class="mt-4 space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
-        <!-- 先生パスワード -->
         <div class="flex items-center justify-between bg-amber-50/80 border border-amber-200 rounded-xl px-3.5 py-2.5">
           <div>
             <div class="text-xs font-bold text-amber-900">👩‍🏫 先生（管理者パスワード）</div>
@@ -310,7 +312,6 @@
           <input id="pc_teacher" type="text" maxlength="12" class="w-28 text-center font-mono font-bold text-sm bg-white border border-amber-300 rounded-lg py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
-        <!-- 生徒1〜4 -->
         <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
           <span class="text-xs font-bold text-slate-800">01 さとう</span>
           <input id="pc_student1" type="text" maxlength="8" class="w-28 text-center font-mono font-bold text-sm bg-white border border-slate-300 rounded-lg py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -391,7 +392,6 @@
       summary: { label: "📌 まとめ", bg: "bg-emerald-50", border: "border-emerald-300", badge: "bg-emerald-100 text-emerald-800" }
     };
 
-    // アプリ状態（初期は閲覧モード guest）
     let currentUser = "guest";
     let pendingAuthUser = null;
     let currentTool = "select";
@@ -409,21 +409,37 @@
       meta: { frozen: false }
     };
 
-    // パン・ズーム状態
     let panX = 0;
     let panY = 0;
     let scale = 0.75;
     let isPanning = false;
     let panStart = { x: 0, y: 0 };
 
-    // ドラッグ・描画状態
     let draggingCardId = null;
     let dragOffset = { x: 0, y: 0 };
     let isDrawing = false;
     let currentStroke = null;
     let activeZoneForStroke = null;
 
-    // 初期サンプルデータ
+    // ツールに応じたカーソルアイコン更新
+    function updateViewportCursor(isGrabbing = false) {
+      const vp = document.getElementById("viewport");
+      if (!vp) return;
+
+      if (currentTool === "pen") {
+        const hex = currentPenColor.replace("#", "%23");
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='${hex}' stroke='white' stroke-width='1.5'><path d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/></svg>`;
+        vp.style.cursor = `url("data:image/svg+xml;utf8,${svg}") 2 26, crosshair`;
+      } else if (currentTool === "eraser") {
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='%23f43f5e' stroke='white' stroke-width='1.5'><path d='M16.24 3.56l4.95 4.94c.78.79.78 2.05 0 2.84L12 20.53a4.008 4.008 0 0 1-5.66 0L2.81 17c-.78-.79-.78-2.05 0-2.84l10.6-10.6c.79-.78 2.05-.78 2.83 0zM4.22 15.58l3.54 3.53c.78.79 2.04.79 2.83 0l3.53-3.53-4.95-4.95-4.95 4.95z'/></svg>`;
+        vp.style.cursor = `url("data:image/svg+xml;utf8,${svg}") 6 22, cell`;
+      } else if (currentTool === "connect") {
+        vp.style.cursor = "crosshair";
+      } else {
+        vp.style.cursor = isGrabbing ? "grabbing" : "grab";
+      }
+    }
+
     function getInitialSeedData() {
       return {
         meta: { frozen: false },
@@ -500,7 +516,6 @@
       };
     }
 
-    // 権限チェック
     function canEditZone(zoneId) {
       if (currentUser === "guest") return false;
       if (isFrozen && currentUser !== "teacher") return false;
@@ -516,7 +531,6 @@
       return ZONES.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) || null;
     }
 
-    // ログイン状態UIの反映
     function applyLoggedInUser(userId, skipFocus = false) {
       currentUser = userId;
       sessionStorage.setItem("cb_authed_user", userId);
@@ -554,7 +568,6 @@
       }
     }
 
-    // パスコード認証モーダル制御
     window.openAuthModal = (targetUserId) => {
       pendingAuthUser = targetUserId;
       const modal = document.getElementById("authModal");
@@ -606,7 +619,6 @@
       }
     });
 
-    // 先生用：パスコード管理モーダル制御
     document.getElementById("btnOpenPasscodeManager").addEventListener("click", () => {
       if (currentUser !== "teacher") return;
       const codes = boardData.passcodes || DEFAULT_PASSCODES;
@@ -654,13 +666,17 @@
       showToast("✅ パスコードを保存し、全端末に反映しました");
     });
 
-    // カーテン開閉の切り替え
+    // カーテン開閉の切り替え（即座にローカル反映＋Firebase同期）
     window.toggleCurtain = (zoneId) => {
       if (currentUser !== zoneId && currentUser !== "teacher") {
         showToast("🔒 自分のエリアのカーテンのみ操作できます");
         return;
       }
       const nextState = !isZoneCurtained(zoneId);
+      if (!boardData.curtains) boardData.curtains = {};
+      boardData.curtains[zoneId] = nextState;
+      renderAll();
+
       update(ref(db, `${BOARD_PATH}/curtains`), { [zoneId]: nextState });
       if (nextState) {
         showToast("🙈 カーテンを閉めました（他の人からは見えません）");
@@ -669,7 +685,6 @@
       }
     };
 
-    // トースト通知
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -679,7 +694,6 @@
       toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2600);
     }
 
-    // Firebase リアルタイム同期開始
     async function initRealtimeSync() {
       const syncBadge = document.getElementById("syncBadge");
       const syncDot = document.getElementById("syncDot");
@@ -724,50 +738,45 @@
       }
     }
 
-    // エリア枠の描画
+    // エリア背景枠と最前面ヘッダーの分離描画
     function renderZones() {
-      const container = document.getElementById("zonesLayer");
-      container.innerHTML = "";
+      const bgContainer = document.getElementById("zonesBgLayer");
+      const headerContainer = document.getElementById("zonesHeaderLayer");
+      bgContainer.innerHTML = "";
+      headerContainer.innerHTML = "";
+
       ZONES.forEach(z => {
         const editable = canEditZone(z.id);
         const curtained = isZoneCurtained(z.id);
         const isOwnerOrTeacher = (currentUser === z.id || currentUser === "teacher");
 
-        const div = document.createElement("div");
-        div.className = `absolute rounded-2xl border-2 transition-colors ${
+        // 1. 背景の枠線
+        const bgDiv = document.createElement("div");
+        bgDiv.className = `absolute rounded-2xl border-2 transition-colors ${
           curtained && currentUser === z.id
             ? "bg-indigo-50/40 border-dashed border-indigo-400 shadow-sm"
             : editable
               ? "bg-white/80 border-indigo-300 shadow-sm"
               : "bg-slate-100/70 border-slate-200"
         }`;
-        div.style.left = z.x + "px";
-        div.style.top = z.y + "px";
-        div.style.width = z.w + "px";
-        div.style.height = z.h + "px";
+        bgDiv.style.left = z.x + "px";
+        bgDiv.style.top = z.y + "px";
+        bgDiv.style.width = z.w + "px";
+        bgDiv.style.height = z.h + "px";
+        bgContainer.appendChild(bgDiv);
 
-        let actionButtonHtml = "";
-        if (isOwnerOrTeacher) {
-          if (curtained) {
-            actionButtonHtml = `
-              <button onclick="toggleCurtain('${z.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm cursor-pointer transition animate-pulse">
-                <span>👀</span><span>開く（みんなに公開する）</span>
-              </button>
-            `;
-          } else {
-            actionButtonHtml = `
-              <button onclick="toggleCurtain('${z.id}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm cursor-pointer transition">
-                <span>🙈</span><span>作業を隠す（カーテン）</span>
-              </button>
-            `;
-          }
-        } else if (currentUser === "guest") {
-          actionButtonHtml = `
-            <button onclick="openAuthModal('${z.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm cursor-pointer transition">
-              <span>🔑</span><span>自分のエリアに入る</span>
-            </button>
-          `;
-        }
+        // 2. 最前面ヘッダー（ボタンが確実に押せるように pointer-events-auto & z-index: 35）
+        const headerDiv = document.createElement("div");
+        headerDiv.className = `absolute flex items-center justify-between px-4 py-2.5 border-b ${
+          editable ? "border-indigo-100 bg-indigo-50/90" : "border-slate-200/90 bg-slate-100/90"
+        } rounded-t-2xl pointer-events-auto cursor-default`;
+        headerDiv.style.left = (z.x + 2) + "px";
+        headerDiv.style.top = (z.y + 2) + "px";
+        headerDiv.style.width = (z.w - 4) + "px";
+        headerDiv.style.height = "46px";
+
+        // 親のパン操作にイベントが流れないように遮断
+        headerDiv.addEventListener("pointerdown", (e) => e.stopPropagation());
 
         let statusBadgeHtml = "";
         if (curtained && currentUser === z.id) {
@@ -778,23 +787,50 @@
           statusBadgeHtml = `<span class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">🔒 閲覧・リアクションのみ</span>`;
         }
 
-        div.innerHTML = `
-          <div class="flex items-center justify-between px-4 py-2.5 border-b ${editable ? "border-indigo-100 bg-indigo-50/40" : "border-slate-200/80"} rounded-t-2xl">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-white px-2 py-0.5 rounded-md" style="background:${z.color}">${z.num}</span>
-              <span class="font-bold text-sm text-slate-800">${z.name}</span>
-              ${statusBadgeHtml}
-            </div>
-            <div class="flex items-center gap-2">
-              ${actionButtonHtml}
-            </div>
-          </div>
+        const leftPart = document.createElement("div");
+        leftPart.className = "flex items-center gap-2";
+        leftPart.innerHTML = `
+          <span class="text-xs font-bold text-white px-2 py-0.5 rounded-md" style="background:${z.color}">${z.num}</span>
+          <span class="font-bold text-sm text-slate-800">${z.name}</span>
+          ${statusBadgeHtml}
         `;
-        container.appendChild(div);
+
+        const rightPart = document.createElement("div");
+        rightPart.className = "flex items-center gap-2";
+
+        if (isOwnerOrTeacher) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          if (curtained) {
+            btn.className = "bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm cursor-pointer transition animate-pulse";
+            btn.innerHTML = `<span>👀</span><span>開く（みんなに公開する）</span>`;
+          } else {
+            btn.className = "bg-white hover:bg-slate-100 active:scale-95 text-slate-700 border border-slate-300 text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm cursor-pointer transition";
+            btn.innerHTML = `<span>🙈</span><span>作業を隠す（カーテン）</span>`;
+          }
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleCurtain(z.id);
+          });
+          rightPart.appendChild(btn);
+        } else if (currentUser === "guest") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm cursor-pointer transition";
+          btn.innerHTML = `<span>🔑</span><span>自分のエリアに入る</span>`;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openAuthModal(z.id);
+          });
+          rightPart.appendChild(btn);
+        }
+
+        headerDiv.appendChild(leftPart);
+        headerDiv.appendChild(rightPart);
+        headerContainer.appendChild(headerDiv);
       });
     }
 
-    // カーテンオーバーレイ描画
     function renderCurtains() {
       const container = document.getElementById("curtainsLayer");
       container.innerHTML = "";
@@ -813,13 +849,14 @@
         if (currentUser === "teacher") {
           overlay.className = "absolute rounded-b-2xl bg-indigo-900/15 backdrop-blur-[1px] border-2 border-dashed border-indigo-400 flex flex-col items-center justify-start pt-3 pointer-events-none";
           overlay.innerHTML = `
-            <div class="bg-indigo-900/85 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-2 pointer-events-auto">
+            <div class="bg-indigo-900/85 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-md flex items-center gap-2 pointer-events-auto cursor-default">
               <span>🙈 ${z.name}さんは作業を非公開中（先生には透けて見えています）</span>
-              <button onclick="toggleCurtain('${z.id}')" class="bg-white text-indigo-900 px-2 py-0.5 rounded-full text-[11px] hover:bg-indigo-50 cursor-pointer">開く</button>
+              <button type="button" onclick="toggleCurtain('${z.id}')" class="bg-white text-indigo-900 px-2.5 py-0.5 rounded-full text-[11px] hover:bg-indigo-50 cursor-pointer font-bold">開く</button>
             </div>
           `;
         } else {
-          overlay.className = "absolute rounded-b-2xl curtain-pattern border-t border-indigo-200 flex flex-col items-center justify-center p-6 text-center pointer-events-auto shadow-inner";
+          overlay.className = "absolute rounded-b-2xl curtain-pattern border-t border-indigo-200 flex flex-col items-center justify-center p-6 text-center pointer-events-auto shadow-inner cursor-default";
+          overlay.addEventListener("pointerdown", (e) => e.stopPropagation());
           overlay.innerHTML = `
             <div class="w-16 h-16 rounded-2xl bg-white shadow-md flex items-center justify-center text-3xl mb-3 border border-indigo-100">
               🙈
@@ -837,7 +874,6 @@
       });
     }
 
-    // カード描画
     function renderCards() {
       const container = document.getElementById("cardsLayer");
       const activeElement = document.activeElement;
@@ -856,16 +892,18 @@
 
         const el = document.createElement("div");
         el.dataset.id = card.id;
-        el.className = `absolute w-[280px] rounded-xl border ${typeInfo.bg} ${typeInfo.border} card-shadow p-3 flex flex-col gap-2 ${isSelected ? "card-selected" : ""} ${isConnectSrc ? "ring-4 ring-indigo-400" : ""}`;
+        el.className = `absolute w-[280px] rounded-xl border ${typeInfo.bg} ${typeInfo.border} card-shadow p-3 flex flex-col gap-2 ${isSelected ? "card-selected" : ""} ${isConnectSrc ? "ring-4 ring-indigo-400" : ""} ${
+          currentTool === "connect" ? "cursor-crosshair" : (editable ? "cursor-default" : "cursor-default")
+        }`;
         el.style.left = card.x + "px";
         el.style.top = card.y + "px";
-        el.style.zIndex = isSelected ? 35 : 20;
+        el.style.zIndex = isSelected ? 32 : 20;
 
         const authorLabel = USER_LABELS[card.author] || card.author;
         const reactions = card.reactions || { like: 0, idea: 0, question: 0 };
 
         el.innerHTML = `
-          <div class="card-handle flex items-center justify-between text-[11px] ${editable ? "cursor-grab active:cursor-grabbing" : "cursor-default"}">
+          <div class="card-handle flex items-center justify-between text-[11px] ${editable && currentTool === 'select' ? "cursor-grab active:cursor-grabbing" : ""}">
             <span class="font-bold px-2 py-0.5 rounded-md ${typeInfo.badge}">${typeInfo.label}</span>
             <span class="text-slate-500 font-medium">${authorLabel} ${!editable ? "🔒" : ""}</span>
           </div>
@@ -874,27 +912,52 @@
             rows="3"
             ${editable ? "" : "readonly"}
             placeholder="ここに考えを入力..."
-            class="w-full bg-white/80 rounded-lg p-2 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-400 ${editable ? "" : "cursor-default"}"
+            class="w-full bg-white/80 rounded-lg p-2 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-400 ${editable ? "cursor-text" : "cursor-default"}"
           >${card.text || ""}</textarea>
           <div class="flex items-center justify-between pt-0.5">
             <div class="flex items-center gap-1.5">
-              <button onclick="reactCard('${card.id}', 'like')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
-                👍 <span>${reactions.like || 0}</span>
+              <button type="button" data-react="like" class="react-btn px-2.5 py-1 rounded-full bg-white/95 hover:bg-indigo-50 active:scale-90 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition shadow-2xs">
+                <span class="pointer-events-none">👍</span><span class="pointer-events-none">${reactions.like || 0}</span>
               </button>
-              <button onclick="reactCard('${card.id}', 'idea')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
-                💡 <span>${reactions.idea || 0}</span>
+              <button type="button" data-react="idea" class="react-btn px-2.5 py-1 rounded-full bg-white/95 hover:bg-amber-50 active:scale-90 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition shadow-2xs">
+                <span class="pointer-events-none">💡</span><span class="pointer-events-none">${reactions.idea || 0}</span>
               </button>
-              <button onclick="reactCard('${card.id}', 'question')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
-                ❓ <span>${reactions.question || 0}</span>
+              <button type="button" data-react="question" class="react-btn px-2.5 py-1 rounded-full bg-white/95 hover:bg-rose-50 active:scale-90 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition shadow-2xs">
+                <span class="pointer-events-none">❓</span><span class="pointer-events-none">${reactions.question || 0}</span>
               </button>
             </div>
-            ${editable ? `<button onclick="selectCard('${card.id}')" class="text-[11px] font-bold text-slate-400 hover:text-indigo-600 px-1 cursor-pointer">編集</button>` : ""}
+            ${editable ? `<button type="button" class="edit-card-btn text-[11px] font-bold text-slate-500 hover:text-indigo-600 px-2 py-1 rounded hover:bg-white/60 cursor-pointer">編集</button>` : ""}
           </div>
         `;
 
+        // リアクションボタンのイベント（即時反応）
+        el.querySelectorAll(".react-btn").forEach(btn => {
+          btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const kind = btn.dataset.react;
+            reactCard(card.id, kind);
+          });
+        });
+
+        // 編集ボタンのイベント
+        const editBtn = el.querySelector(".edit-card-btn");
+        if (editBtn) {
+          editBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+          editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectCard(card.id);
+          });
+        }
+
+        // カード全体のポインター操作
         el.addEventListener("pointerdown", (e) => {
-          if (e.target.tagName === "BUTTON") return;
+          if (e.target.closest("button")) return;
           e.stopPropagation();
+
+          if (currentTool === "pen" || currentTool === "eraser") {
+            return;
+          }
 
           if (currentUser === "guest") {
             showToast("🔑 編集するには、上のメニューから自分の名前を選んでパスコードを入力してください");
@@ -942,7 +1005,6 @@
       updateContextMenu();
     }
 
-    // 矢印コネクタ描画
     function renderConnectors() {
       const svg = document.getElementById("connectorsLayer");
       const defs = svg.querySelector("defs").outerHTML;
@@ -974,7 +1036,6 @@
       svg.innerHTML = defs + paths;
     }
 
-    // 手描きストローク描画
     function renderStrokes() {
       const svg = document.getElementById("strokesLayer");
       let html = "";
@@ -1061,11 +1122,14 @@
       showToast("🗑 カードを削除しました");
     };
 
+    // リアクション（即時ローカル反映＋Firebase書き込み）
     window.reactCard = (cardId, kind) => {
       const card = boardData.cards[cardId];
       if (!card) return;
-      const reactions = card.reactions || { like: 0, idea: 0, question: 0 };
-      const nextVal = (reactions[kind] || 0) + 1;
+      if (!card.reactions) card.reactions = { like: 0, idea: 0, question: 0 };
+      const nextVal = (card.reactions[kind] || 0) + 1;
+      card.reactions[kind] = nextVal;
+      renderCards();
       update(ref(db, `${BOARD_PATH}/cards/${cardId}/reactions`), { [kind]: nextVal });
     };
 
@@ -1146,6 +1210,7 @@
         activeBtn.classList.add("bg-indigo-600", "text-white");
         activeBtn.classList.remove("text-slate-700");
       }
+      updateViewportCursor(false);
       renderCards();
     };
 
@@ -1159,6 +1224,7 @@
           el.classList.remove("ring-2", "ring-offset-1", "ring-indigo-500");
         }
       });
+      updateViewportCursor(false);
     };
 
     const viewport = document.getElementById("viewport");
@@ -1197,7 +1263,7 @@
       renderCards();
       isPanning = true;
       panStart = { x: e.clientX - panX, y: e.clientY - panY };
-      viewport.style.cursor = "grabbing";
+      updateViewportCursor(true);
     });
 
     window.addEventListener("pointermove", (e) => {
@@ -1261,7 +1327,7 @@
 
       if (isPanning) {
         isPanning = false;
-        viewport.style.cursor = "grab";
+        updateViewportCursor(false);
       }
     });
 
@@ -1305,7 +1371,6 @@
       applyTransform();
     }
 
-    // ユーザー選択変更時にパスコード認証を要求
     document.getElementById("userSelect").addEventListener("change", (e) => {
       const selected = e.target.value;
       if (selected === "guest") {
@@ -1367,7 +1432,8 @@
       }
     });
 
-    // 起動処理（同一タブで既に認証済みなら復元）
+    // 起動処理
+    updateViewportCursor(false);
     const savedUser = sessionStorage.getItem("cb_authed_user");
     if (savedUser && USER_LABELS[savedUser]) {
       applyLoggedInUser(savedUser);
