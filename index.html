@@ -1,110 +1,976 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ClassBoard Studio — 共同思考・カードマップ</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
-
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
     body {
-      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      font-family: 'Noto Sans JP', sans-serif;
       overflow: hidden;
       user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
       background-color: #f8fafc;
     }
-
     .dot-grid {
-      background-color: #f8fafc;
       background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
       background-size: 24px 24px;
     }
-
     .card-shadow {
-      box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
-      transition: box-shadow 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+      transition: box-shadow 0.15s ease, transform 0.1s ease;
     }
-
     .card-shadow:hover {
-      box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 10px 20px -4px rgba(15, 23, 42, 0.12), 0 4px 6px -2px rgba(15, 23, 42, 0.05);
     }
-
     .card-selected {
-      ring: 2px;
-      box-shadow: 0 0 0 2px #4f46e5, 0 10px 20px -5px rgba(79, 70, 229, 0.18);
+      outline: 2.5px solid #4f46e5;
+      outline-offset: 2px;
+      z-index: 40 !important;
     }
-
-    @keyframes popIn {
-      0% { transform: scale(0.85); opacity: 0; }
-      70% { transform: scale(1.03); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
+    textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      resize: none;
     }
-    .animate-pop {
-      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-
-    @keyframes floatUp {
-      0% { transform: translateY(0) scale(0.9); opacity: 1; }
-      100% { transform: translateY(-38px) scale(1.25); opacity: 0; }
-    }
-    .stamp-float {
-      animation: floatUp 0.75s ease-out forwards;
-      pointer-events: none;
-    }
-
-    .custom-scroll::-webkit-scrollbar {
-      width: 4px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
-<body class="text-slate-800 h-screen w-screen flex flex-col">
+<body class="h-screen w-screen flex flex-col text-slate-800">
 
-  <!-- トップナビゲーションバー -->
-  <header class="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between z-30 shrink-0 shadow-xs gap-2">
-    <!-- 左：アプリタイトル＆単元名 -->
+  <!-- 上部ヘッダー -->
+  <header class="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 z-50 shrink-0">
+    <!-- 左：タイトル -->
     <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shadow-xs shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-          <path d="M10 6.5h4M17.5 10v4"></path>
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shrink-0 shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
         </svg>
       </div>
-      <div class="min-w-0">
+      <div class="truncate">
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-sm sm:text-[15px] tracking-tight text-slate-900 truncate">ClassBoard Studio</h1>
-          <span class="hidden md:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">
-            探究学習・カードマップ
-          </span>
+          <h1 class="font-bold text-sm sm:text-base text-slate-900 truncate">ClassBoard Studio</h1>
+          <span class="hidden md:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">探究学習・カードマップ</span>
         </div>
-        <p class="hidden sm:block text-[11px] text-slate-500 truncate">単元テーマ：地域の防災・減災プロジェクト（現状分析と提案）</p>
+        <p class="text-[11px] text-slate-500 truncate hidden sm:block">単元テーマ：地域の防災・減災プロジェクト（現状分析と提案）</p>
       </div>
     </div>
 
-    <!-- 中央：ユーザー切り替え＆視点移動 -->
+    <!-- 中央：ユーザー選択＆ナビ -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
-        <label for="userSelect" class="sr-only">操作ユーザー切り替え</label>
-        <select id="userSelect" class="bg-white text-slate-800 text-xs sm:text-sm font-semibold rounded-md px-2 sm:px-3 py-1.5 border border-slate-200 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-          <option value="teacher">👩‍🏫 先生（管理者モード）</option>
-          <option value="student1" selected>1番：さとう</option>
-          <option value="student2">2番：すずき</option>
-          <option value="student3">3番：たかはし</option>
-          <option value="student4">4番：たなか</option>
-        </select>
-      </div>
+      <select id="userSelect" class="bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm cursor-pointer">
+        <option value="teacher">👩‍🏫 先生（管理者）</option>
+        <option value="student1" selected>1番：さとう</option>
+        <option value="student2">2番：すずき</option>
+        <option value="student3">3番：たかはし</option>
+        <option value="student4">4番：たなか</option>
+      </select>
 
-      <button id="btnJumpMyArea" class="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg shadow-2xs transition cursor-pointer whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-        </svg>
-        <span class="hidden sm:inline">マイエリアへ</span>
+      <button id="btnFocusMine" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap">
+        <span>🎯</span><span class="hidden sm:inline">マイエリアへ</span>
       </button>
 
-      <button id="btnFitAll" class="flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-2
+      <button id="btnResetView" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-sm transition cursor-pointer whitespace-nowrap" title="全体表示">
+        <span>⊞</span><span class="hidden md:inline">全体表示</span>
+      </button>
+    </div>
+
+    <!-- 右：同期ステータス＆先生用コントロール -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- 同期バッジ -->
+      <div id="syncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="syncText">接続中...</span>
+      </div>
+
+      <!-- 先生用フリーズ・リセット -->
+      <div id="teacherControls" class="hidden items-center gap-1.5">
+        <button id="btnFreeze" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-sm transition cursor-pointer whitespace-nowrap">
+          <span id="freezeIcon">⏸</span>
+          <span id="freezeLabel" class="hidden sm:inline">全員一時停止</span>
+        </button>
+        <button id="btnResetBoard" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-2 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap" title="初期サンプルに戻す">
+          初期化
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 一時停止バナー -->
+  <div id="freezeBanner" class="hidden bg-amber-500 text-white text-xs sm:text-sm font-bold py-1.5 px-4 text-center z-40 shadow-sm shrink-0">
+    ⏸ 先生が画面を一時停止しています（今は発表を聞く時間です・操作できません）
+  </div>
+
+  <!-- 選択中カードのコンテキストメニュー -->
+  <div id="cardContextMenu" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-1.5 flex items-center gap-2 z-50">
+    <span class="text-[11px] font-bold text-slate-400">タグ変更:</span>
+    <button onclick="changeSelectedCardType('idea')" class="px-2 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200">💡 アイデア</button>
+    <button onclick="changeSelectedCardType('fact')" class="px-2 py-1 rounded-md text-xs font-bold bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200">📊 根拠・事実</button>
+    <button onclick="changeSelectedCardType('question')" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200">❓ 疑問・課題</button>
+    <button onclick="changeSelectedCardType('summary')" class="px-2 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200">📌 まとめ</button>
+    <div class="w-px h-4 bg-slate-200 mx-1"></div>
+    <button onclick="deleteSelectedCard()" class="px-2 py-1 rounded-md text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">🗑 削除</button>
+  </div>
+
+  <!-- メインキャンバス領域 -->
+  <main id="viewport" class="flex-1 relative overflow-hidden dot-grid cursor-grab">
+    <div id="boardWorld" class="absolute top-0 left-0 origin-top-left" style="width: 2400px; height: 1600px;">
+      
+      <!-- ボード上部の共通テーマ見出し -->
+      <div class="absolute left-[120px] top-[50px] w-[1760px] bg-white/90 backdrop-blur border-l-4 border-indigo-600 rounded-r-xl px-5 py-3 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="font-bold text-slate-900 text-base">探究テーマ：わたしたちの地域の防災・減災マップ（課題発見〜解決策の提案）</div>
+          <div class="text-xs text-slate-500 mt-0.5">自分のエリア内でカードを整理し、矢印で思考をつなげましょう。他メンバーのエリアは閲覧とリアクションが可能です。</div>
+        </div>
+        <div class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg">
+          🔒 エリア保護モード有効
+        </div>
+      </div>
+
+      <!-- 生徒エリア枠コンテナ -->
+      <div id="zonesLayer"></div>
+
+      <!-- 手描き線 SVG レイヤー -->
+      <svg id="strokesLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 15;"></svg>
+
+      <!-- カード間コネクタ矢印 SVG レイヤー -->
+      <svg id="connectorsLayer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 18;">
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#64748b" />
+          </marker>
+          <marker id="arrowhead-active" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#4f46e5" />
+          </marker>
+        </defs>
+      </svg>
+
+      <!-- カード配置コンテナ -->
+      <div id="cardsLayer" class="absolute inset-0 w-full h-full" style="z-index: 20;"></div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+      メッセージ
+    </div>
+
+    <!-- ズーム表示 -->
+    <div class="fixed bottom-20 right-4 bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 shadow-sm z-40 flex items-center gap-2">
+      <button onclick="zoomBy(-0.1)" class="hover:text-indigo-600 px-1 cursor-pointer">－</button>
+      <span id="zoomLabel">100%</span>
+      <button onclick="zoomBy(0.1)" class="hover:text-indigo-600 px-1 cursor-pointer">＋</button>
+    </div>
+  </main>
+
+  <!-- 下部ツールバー（横スクロール対応・文字崩れ防止） -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 max-w-[96vw] bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 z-50 overflow-x-auto no-scrollbar">
+    <!-- 選択・移動 -->
+    <button id="toolSelect" onclick="setTool('select')" class="tool-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white whitespace-nowrap shrink-0 cursor-pointer transition">
+      <span>↖</span><span>選択・移動</span>
+    </button>
+
+    <div class="w-px h-6 bg-slate-200 shrink-0"></div>
+
+    <!-- カード追加グループ -->
+    <div class="flex items-center gap-1 shrink-0">
+      <span class="text-[11px] font-bold text-slate-400 px-1 whitespace-nowrap hidden md:inline">カード追加:</span>
+      <button onclick="addCard('idea')" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0 cursor-pointer transition" title="アイデアカードを追加">
+        <span>💡</span><span class="hidden sm:inline">アイデア</span>
+      </button>
+      <button onclick="addCard('fact')" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap shrink-0 cursor-pointer transition" title="根拠・事実カードを追加">
+        <span>📊</span><span class="hidden sm:inline">根拠</span>
+      </button>
+      <button onclick="addCard('question')" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap shrink-0 cursor-pointer transition" title="疑問・課題カードを追加">
+        <span>❓</span><span class="hidden sm:inline">疑問</span>
+      </button>
+      <button onclick="addCard('summary')" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0 cursor-pointer transition" title="まとめカードを追加">
+        <span>📌</span><span class="hidden sm:inline">まとめ</span>
+      </button>
+    </div>
+
+    <div class="w-px h-6 bg-slate-200 shrink-0"></div>
+
+    <!-- 矢印コネクタ -->
+    <button id="toolConnect" onclick="setTool('connect')" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer transition">
+      <span>↗</span><span>矢印でつなぐ</span>
+    </button>
+
+    <div class="w-px h-6 bg-slate-200 shrink-0"></div>
+
+    <!-- ペン＆消しゴム -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="toolPen" onclick="setTool('pen')" class="tool-btn flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer transition">
+        <span>✏️</span><span>ペン</span>
+      </button>
+      <div class="flex items-center gap-1 px-1">
+        <button onclick="setPenColor('#1e293b')" class="pen-color w-4 h-4 rounded-full bg-slate-800 ring-2 ring-offset-1 ring-indigo-500 cursor-pointer" data-color="#1e293b"></button>
+        <button onclick="setPenColor('#e11d48')" class="pen-color w-4 h-4 rounded-full bg-rose-600 cursor-pointer" data-color="#e11d48"></button>
+        <button onclick="setPenColor('#2563eb')" class="pen-color w-4 h-4 rounded-full bg-blue-600 cursor-pointer" data-color="#2563eb"></button>
+        <button onclick="setPenColor('#059669')" class="pen-color w-4 h-4 rounded-full bg-emerald-600 cursor-pointer" data-color="#059669"></button>
+      </div>
+      <button id="toolEraser" onclick="setTool('eraser')" class="tool-btn flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer transition">
+        <span>🧹</span><span>消去</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Firebase Realtime Database 接続＆アプリ本体スクリプト -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, remove, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // moriguchifreeboard の接続設定
+    const firebaseConfig = {
+      apiKey: "AIzaSyDBUOOGNgHP8_ZGEmMVzMPP_RTqF1MAxBg",
+      authDomain: "moriguchifreeboard.firebaseapp.com",
+      databaseURL: "https://moriguchifreeboard-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "moriguchifreeboard",
+      storageBucket: "moriguchifreeboard.firebasestorage.app",
+      messagingSenderId: "241078490484",
+      appId: "1:241078490484:web:4f84b4f9542a60924f8821",
+      measurementId: "G-75F6DTZGQ4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const BOARD_PATH = "boards/class_default";
+
+    // エリア定義
+    const ZONES = [
+      { id: "student1", num: "01", name: "さとう", x: 120, y: 150, w: 840, h: 620, color: "#4f46e5" },
+      { id: "student2", num: "02", name: "すずき", x: 1040, y: 150, w: 840, h: 620, color: "#0284c7" },
+      { id: "student3", num: "03", name: "たかはし", x: 120, y: 830, w: 840, h: 620, color: "#059669" },
+      { id: "student4", num: "04", name: "たなか", x: 1040, y: 830, w: 840, h: 620, color: "#d97706" }
+    ];
+
+    const USER_LABELS = {
+      teacher: "👩‍🏫 先生",
+      student1: "1番：さとう",
+      student2: "2番：すずき",
+      student3: "3番：たかはし",
+      student4: "4番：たなか"
+    };
+
+    const CARD_TYPES = {
+      idea: { label: "💡 アイデア", bg: "bg-amber-50", border: "border-amber-300", badge: "bg-amber-100 text-amber-800" },
+      fact: { label: "📊 根拠・事実", bg: "bg-sky-50", border: "border-sky-300", badge: "bg-sky-100 text-sky-800" },
+      question: { label: "❓ 疑問・課題", bg: "bg-rose-50", border: "border-rose-300", badge: "bg-rose-100 text-rose-800" },
+      summary: { label: "📌 まとめ", bg: "bg-emerald-50", border: "border-emerald-300", badge: "bg-emerald-100 text-emerald-800" }
+    };
+
+    // アプリ状態
+    let currentUser = "student1";
+    let currentTool = "select";
+    let currentPenColor = "#1e293b";
+    let selectedCardId = null;
+    let connectSourceCardId = null;
+    let isFrozen = false;
+
+    let boardData = {
+      cards: {},
+      connectors: {},
+      strokes: {},
+      meta: { frozen: false }
+    };
+
+    // パン・ズーム状態
+    let panX = 0;
+    let panY = 0;
+    let scale = 0.85;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+
+    // ドラッグ・描画状態
+    let draggingCardId = null;
+    let dragOffset = { x: 0, y: 0 };
+    let isDrawing = false;
+    let currentStroke = null;
+    let activeZoneForStroke = null;
+
+    // 初期サンプルデータ
+    function getInitialSeedData() {
+      return {
+        meta: { frozen: false },
+        cards: {
+          c1: {
+            id: "c1", zoneId: "student1", author: "student1", type: "fact",
+            x: 160, y: 230,
+            text: "市のハザードマップを確認したところ、通学路の川沿いエリアは浸水想定が最大2.0mになっている。",
+            reactions: { like: 3, idea: 1, question: 0 }
+          },
+          c2: {
+            id: "c2", zoneId: "student1", author: "student1", type: "question",
+            x: 520, y: 230,
+            text: "登下校中にゲリラ豪雨が発生した場合、一番近い高台の避難場所まで徒歩何分で移動できるか？",
+            reactions: { like: 2, idea: 0, question: 2 }
+          },
+          c3: {
+            id: "c3", zoneId: "student1", author: "student1", type: "idea",
+            x: 340, y: 480,
+            text: "実際に通学路を歩いて所要時間を計測し、危険箇所とセットで「中学生向け防災マップ」を作成する。",
+            reactions: { like: 4, idea: 3, question: 0 }
+          },
+          c4: {
+            id: "c4", zoneId: "student2", author: "student2", type: "fact",
+            x: 1080, y: 230,
+            text: "昨年の防災訓練の記録では、受付や物資の仕分けに人手が足りず混雑が発生していた。",
+            reactions: { like: 4, idea: 1, question: 0 }
+          },
+          c5: {
+            id: "c5", zoneId: "student2", author: "student2", type: "summary",
+            x: 1460, y: 460,
+            text: "【提案の方向性】\n中学生が担える「情報掲示板の管理」や「高齢者サポート班」の役割マニュアルを生徒会で企画する。",
+            reactions: { like: 5, idea: 2, question: 0 }
+          },
+          c6: {
+            id: "c6", zoneId: "student2", author: "teacher", type: "idea",
+            x: 1080, y: 490,
+            text: "【先生コメント】\n具体的な課題と役割分担が明確ですね。地域の自主防災組織の方にもインタビューしてみましょう！",
+            reactions: { like: 5, idea: 0, question: 0 }
+          },
+          c7: {
+            id: "c7", zoneId: "student3", author: "student3", type: "question",
+            x: 160, y: 910,
+            text: "防災無線は雨音が強いと家の中で聞き取りにくいというアンケート結果が地域で出ている。",
+            reactions: { like: 3, idea: 0, question: 1 }
+          },
+          c8: {
+            id: "c8", zoneId: "student3", author: "student3", type: "idea",
+            x: 520, y: 910,
+            text: "LINEや防災アプリの通知設定方法をまとめた「1枚ガイド」を作り、祖父母世代へ教えるワークショップを開く。",
+            reactions: { like: 4, idea: 2, question: 0 }
+          },
+          c9: {
+            id: "c9", zoneId: "student4", author: "student4", type: "fact",
+            x: 1080, y: 910,
+            text: "クラス内アンケートの結果、3日分の水・食料を家庭で備蓄している家は全体の42%にとどまった。",
+            reactions: { like: 3, idea: 2, question: 0 }
+          }
+        },
+        connectors: {
+          conn1: { id: "conn1", zoneId: "student1", from: "c1", to: "c3" },
+          conn2: { id: "conn2", zoneId: "student1", from: "c2", to: "c3" },
+          conn3: { id: "conn3", zoneId: "student2", from: "c4", to: "c5" },
+          conn4: { id: "conn4", zoneId: "student3", from: "c7", to: "c8" }
+        },
+        strokes: {}
+      };
+    }
+
+    // 権限チェック
+    function canEditZone(zoneId) {
+      if (isFrozen && currentUser !== "teacher") return false;
+      if (currentUser === "teacher") return true;
+      return currentUser === zoneId;
+    }
+
+    function getZoneAt(x, y) {
+      return ZONES.find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) || null;
+    }
+
+    // トースト通知
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2400);
+    }
+
+    // Firebase リアルタイム同期開始
+    async function initRealtimeSync() {
+      const syncBadge = document.getElementById("syncBadge");
+      const syncDot = document.getElementById("syncDot");
+      const syncText = document.getElementById("syncText");
+
+      try {
+        const boardRef = ref(db, BOARD_PATH);
+        const snap = await get(boardRef);
+        if (!snap.exists()) {
+          await set(boardRef, getInitialSeedData());
+        }
+
+        onValue(boardRef, (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            boardData = {
+              cards: val.cards || {},
+              connectors: val.connectors || {},
+              strokes: val.strokes || {},
+              meta: val.meta || { frozen: false }
+            };
+            isFrozen = !!boardData.meta.frozen;
+            updateFreezeUI();
+            renderAll();
+          }
+          syncBadge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap";
+          syncDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          syncText.textContent = "同期中";
+        }, (err) => {
+          console.error(err);
+          syncBadge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap";
+          syncDot.className = "w-2 h-2 rounded-full bg-rose-500";
+          syncText.textContent = "同期エラー";
+        });
+      } catch (e) {
+        console.error(e);
+        syncText.textContent = "接続失敗";
+      }
+    }
+
+    // エリア枠の描画
+    function renderZones() {
+      const container = document.getElementById("zonesLayer");
+      container.innerHTML = "";
+      ZONES.forEach(z => {
+        const editable = canEditZone(z.id);
+        const div = document.createElement("div");
+        div.className = `absolute rounded-2xl border-2 transition-colors ${editable ? "bg-white/80 border-indigo-300 shadow-sm" : "bg-slate-100/70 border-slate-200"}`;
+        div.style.left = z.x + "px";
+        div.style.top = z.y + "px";
+        div.style.width = z.w + "px";
+        div.style.height = z.h + "px";
+
+        div.innerHTML = `
+          <div class="flex items-center justify-between px-4 py-2.5 border-b ${editable ? "border-indigo-100 bg-indigo-50/40" : "border-slate-200/80"} rounded-t-2xl">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-white px-2 py-0.5 rounded-md" style="background:${z.color}">${z.num}</span>
+              <span class="font-bold text-sm text-slate-800">${z.name}</span>
+            </div>
+            <div>
+              ${editable
+                ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">● 編集可（マイエリア）</span>`
+                : `<span class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">🔒 閲覧・リアクションのみ</span>`
+              }
+            </div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // カード描画
+    function renderCards() {
+      const container = document.getElementById("cardsLayer");
+      const activeElement = document.activeElement;
+      const editingCardId = activeElement && activeElement.dataset ? activeElement.dataset.cardId : null;
+
+      container.innerHTML = "";
+      Object.values(boardData.cards).forEach(card => {
+        const editable = canEditZone(card.zoneId);
+        const typeInfo = CARD_TYPES[card.type] || CARD_TYPES.idea;
+        const isSelected = selectedCardId === card.id;
+        const isConnectSrc = connectSourceCardId === card.id;
+
+        const el = document.createElement("div");
+        el.dataset.id = card.id;
+        el.className = `absolute w-[280px] rounded-xl border ${typeInfo.bg} ${typeInfo.border} card-shadow p-3 flex flex-col gap-2 ${isSelected ? "card-selected" : ""} ${isConnectSrc ? "ring-4 ring-indigo-400" : ""}`;
+        el.style.left = card.x + "px";
+        el.style.top = card.y + "px";
+        el.style.zIndex = isSelected ? 35 : 20;
+
+        const authorLabel = USER_LABELS[card.author] || card.author;
+        const reactions = card.reactions || { like: 0, idea: 0, question: 0 };
+
+        el.innerHTML = `
+          <div class="card-handle flex items-center justify-between text-[11px] ${editable ? "cursor-grab active:cursor-grabbing" : "cursor-default"}">
+            <span class="font-bold px-2 py-0.5 rounded-md ${typeInfo.badge}">${typeInfo.label}</span>
+            <span class="text-slate-500 font-medium">${authorLabel} ${!editable ? "🔒" : ""}</span>
+          </div>
+          <textarea
+            data-card-id="${card.id}"
+            rows="3"
+            ${editable ? "" : "readonly"}
+            placeholder="ここに考えを入力..."
+            class="w-full bg-white/80 rounded-lg p-2 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-400 ${editable ? "" : "cursor-default"}"
+          >${card.text || ""}</textarea>
+          <div class="flex items-center justify-between pt-0.5">
+            <div class="flex items-center gap-1.5">
+              <button onclick="reactCard('${card.id}', 'like')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
+                👍 <span>${reactions.like || 0}</span>
+              </button>
+              <button onclick="reactCard('${card.id}', 'idea')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
+                💡 <span>${reactions.idea || 0}</span>
+              </button>
+              <button onclick="reactCard('${card.id}', 'question')" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-white border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 cursor-pointer transition">
+                ❓ <span>${reactions.question || 0}</span>
+              </button>
+            </div>
+            ${editable ? `<button onclick="selectCard('${card.id}')" class="text-[11px] font-bold text-slate-400 hover:text-indigo-600 px-1 cursor-pointer">編集</button>` : ""}
+          </div>
+        `;
+
+        // カードの選択・ドラッグ開始
+        el.addEventListener("pointerdown", (e) => {
+          if (e.target.tagName === "BUTTON") return;
+          e.stopPropagation();
+
+          if (currentTool === "connect") {
+            handleConnectClick(card);
+            return;
+          }
+
+          if (!editable) {
+            showToast("🔒 他のメンバーのエリアは編集できません（リアクションは可能です）");
+            return;
+          }
+
+          selectCard(card.id);
+
+          if (e.target.tagName === "TEXTAREA") return;
+
+          const pt = screenToBoard(e.clientX, e.clientY);
+          draggingCardId = card.id;
+          dragOffset = { x: pt.x - card.x, y: pt.y - card.y };
+        });
+
+        // テキスト入力同期
+        const textarea = el.querySelector("textarea");
+        let inputTimer = null;
+        textarea.addEventListener("input", (e) => {
+          if (!editable) return;
+          const newText = e.target.value;
+          boardData.cards[card.id].text = newText;
+          clearTimeout(inputTimer);
+          inputTimer = setTimeout(() => {
+            update(ref(db, `${BOARD_PATH}/cards/${card.id}`), { text: newText });
+          }, 300);
+        });
+
+        container.appendChild(el);
+
+        if (editingCardId === card.id) {
+          textarea.focus();
+        }
+      });
+
+      updateContextMenu();
+    }
+
+    // 矢印コネクタ描画
+    function renderConnectors() {
+      const svg = document.getElementById("connectorsLayer");
+      const defs = svg.querySelector("defs").outerHTML;
+      let paths = "";
+
+      Object.values(boardData.connectors).forEach(conn => {
+        const from = boardData.cards[conn.from];
+        const to = boardData.cards[conn.to];
+        if (!from || !to) return;
+
+        const x1 = from.x + 140;
+        const y1 = from.y + 75;
+        const x2 = to.x + 140;
+        const y2 = to.y + 75;
+
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const cx1 = x1 + dx * 0.25;
+        const cy1 = y1 + dy * 0.5;
+        const cx2 = x2 - dx * 0.25;
+        const cy2 = y2 - dy * 0.5;
+
+        paths += `<path d="M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}" stroke="#64748b" stroke-width="2.5" fill="none" marker-end="url(#arrowhead)" />`;
+      });
+
+      svg.innerHTML = defs + paths;
+    }
+
+    // 手描きストローク描画
+    function renderStrokes() {
+      const svg = document.getElementById("strokesLayer");
+      let html = "";
+      const allStrokes = Object.values(boardData.strokes);
+      if (currentStroke) allStrokes.push(currentStroke);
+
+      allStrokes.forEach(s => {
+        if (!s.points || s.points.length < 2) return;
+        const d = s.points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+        html += `<path d="${d}" stroke="${s.color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function renderAll() {
+      renderZones();
+      renderCards();
+      renderConnectors();
+      renderStrokes();
+    }
+
+    // 座標変換
+    function screenToBoard(clientX, clientY) {
+      const rect = document.getElementById("viewport").getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - panX) / scale,
+        y: (clientY - rect.top - panY) / scale
+      };
+    }
+
+    function applyTransform() {
+      const world = document.getElementById("boardWorld");
+      world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      document.getElementById("zoomLabel").textContent = Math.round(scale * 100) + "%";
+    }
+
+    window.zoomBy = (delta) => {
+      scale = Math.min(1.6, Math.max(0.4, scale + delta));
+      applyTransform();
+    };
+
+    // カード選択＆メニュー更新
+    window.selectCard = (id) => {
+      selectedCardId = id;
+      renderCards();
+    };
+
+    function updateContextMenu() {
+      const menu = document.getElementById("cardContextMenu");
+      if (!selectedCardId || !boardData.cards[selectedCardId]) {
+        menu.classList.add("hidden");
+        return;
+      }
+      const card = boardData.cards[selectedCardId];
+      if (!canEditZone(card.zoneId)) {
+        menu.classList.add("hidden");
+        return;
+      }
+      menu.classList.remove("hidden");
+    }
+
+    window.changeSelectedCardType = (type) => {
+      if (!selectedCardId || !boardData.cards[selectedCardId]) return;
+      const card = boardData.cards[selectedCardId];
+      if (!canEditZone(card.zoneId)) return;
+      update(ref(db, `${BOARD_PATH}/cards/${selectedCardId}`), { type });
+    };
+
+    window.deleteSelectedCard = () => {
+      if (!selectedCardId || !boardData.cards[selectedCardId]) return;
+      const card = boardData.cards[selectedCardId];
+      if (!canEditZone(card.zoneId)) return;
+
+      // 関連コネクタも削除
+      Object.values(boardData.connectors).forEach(conn => {
+        if (conn.from === selectedCardId || conn.to === selectedCardId) {
+          remove(ref(db, `${BOARD_PATH}/connectors/${conn.id}`));
+        }
+      });
+      remove(ref(db, `${BOARD_PATH}/cards/${selectedCardId}`));
+      selectedCardId = null;
+      updateContextMenu();
+      showToast("🗑 カードを削除しました");
+    };
+
+    // リアクション（誰でも可能）
+    window.reactCard = (cardId, kind) => {
+      const card = boardData.cards[cardId];
+      if (!card) return;
+      const reactions = card.reactions || { like: 0, idea: 0, question: 0 };
+      const nextVal = (reactions[kind] || 0) + 1;
+      update(ref(db, `${BOARD_PATH}/cards/${cardId}/reactions`), { [kind]: nextVal });
+    };
+
+    // カード追加
+    window.addCard = (type) => {
+      if (isFrozen && currentUser !== "teacher") {
+        showToast("⏸ 先生が一時停止中のため追加できません");
+        return;
+      }
+      const targetZoneId = currentUser === "teacher" ? "student1" : currentUser;
+      const zone = ZONES.find(z => z.id === targetZoneId);
+      if (!zone) return;
+
+      const id = "card_" + Date.now();
+      const offsetX = 60 + Math.floor(Math.random() * 260);
+      const offsetY = 90 + Math.floor(Math.random() * 220);
+
+      const newCard = {
+        id,
+        zoneId: zone.id,
+        author: currentUser,
+        type,
+        x: zone.x + offsetX,
+        y: zone.y + offsetY,
+        text: "",
+        reactions: { like: 0, idea: 0, question: 0 }
+      };
+
+      set(ref(db, `${BOARD_PATH}/cards/${id}`), newCard);
+      selectedCardId = id;
+      setTool("select");
+      showToast("✨ カードを追加しました");
+    };
+
+    // 矢印コネクタ接続
+    function handleConnectClick(card) {
+      if (!canEditZone(card.zoneId)) {
+        showToast("🔒 他のメンバーのエリアのカードはつなげられません");
+        return;
+      }
+      if (!connectSourceCardId) {
+        connectSourceCardId = card.id;
+        renderCards();
+        showToast("↗ つなぎ先のカードをクリックしてください");
+      } else {
+        if (connectSourceCardId !== card.id) {
+          const srcCard = boardData.cards[connectSourceCardId];
+          if (srcCard && srcCard.zoneId === card.zoneId) {
+            const id = "conn_" + Date.now();
+            set(ref(db, `${BOARD_PATH}/connectors/${id}`), {
+              id,
+              zoneId: card.zoneId,
+              from: connectSourceCardId,
+              to: card.id
+            });
+            showToast("🔗 矢印でつなぎました");
+          } else {
+            showToast("⚠️ 同じエリア内のカード同士をつないでください");
+          }
+        }
+        connectSourceCardId = null;
+        renderCards();
+      }
+    }
+
+    // ツール切り替え
+    window.setTool = (tool) => {
+      currentTool = tool;
+      connectSourceCardId = null;
+      document.querySelectorAll(".tool-btn").forEach(btn => {
+        btn.classList.remove("bg-indigo-600", "text-white");
+        btn.classList.add("text-slate-700");
+      });
+      const map = { select: "toolSelect", connect: "toolConnect", pen: "toolPen", eraser: "toolEraser" };
+      const activeBtn = document.getElementById(map[tool]);
+      if (activeBtn) {
+        activeBtn.classList.add("bg-indigo-600", "text-white");
+        activeBtn.classList.remove("text-slate-700");
+      }
+      renderCards();
+    };
+
+    window.setPenColor = (color) => {
+      currentPenColor = color;
+      setTool("pen");
+      document.querySelectorAll(".pen-color").forEach(el => {
+        if (el.dataset.color === color) {
+          el.classList.add("ring-2", "ring-offset-1", "ring-indigo-500");
+        } else {
+          el.classList.remove("ring-2", "ring-offset-1", "ring-indigo-500");
+        }
+      });
+    };
+
+    // キャンバス上のポインター操作
+    const viewport = document.getElementById("viewport");
+
+    viewport.addEventListener("pointerdown", (e) => {
+      const pt = screenToBoard(e.clientX, e.clientY);
+
+      if (currentTool === "pen") {
+        const zone = getZoneAt(pt.x, pt.y);
+        if (!zone || !canEditZone(zone.id)) {
+          showToast("🔒 自分のエリア内でのみペンで書き込めます");
+          return;
+        }
+        isDrawing = true;
+        activeZoneForStroke = zone;
+        currentStroke = {
+          id: "str_" + Date.now(),
+          zoneId: zone.id,
+          color: currentPenColor,
+          points: [{ x: Math.round(pt.x), y: Math.round(pt.y) }]
+        };
+        return;
+      }
+
+      if (currentTool === "eraser") {
+        eraseStrokeAt(pt.x, pt.y);
+        return;
+      }
+
+      // 背景ドラッグでパン移動
+      selectedCardId = null;
+      updateContextMenu();
+      renderCards();
+      isPanning = true;
+      panStart = { x: e.clientX - panX, y: e.clientY - panY };
+      viewport.style.cursor = "grabbing";
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (draggingCardId) {
+        const card = boardData.cards[draggingCardId];
+        const zone = ZONES.find(z => z.id === card.zoneId);
+        if (!card || !zone) return;
+
+        const pt = screenToBoard(e.clientX, e.clientY);
+        const minX = zone.x + 12;
+        const maxX = zone.x + zone.w - 292;
+        const minY = zone.y + 52;
+        const maxY = zone.y + zone.h - 150;
+
+        card.x = Math.max(minX, Math.min(maxX, Math.round(pt.x - dragOffset.x)));
+        card.y = Math.max(minY, Math.min(maxY, Math.round(pt.y - dragOffset.y)));
+
+        const cardEl = document.querySelector(`[data-id="${draggingCardId}"]`);
+        if (cardEl) {
+          cardEl.style.left = card.x + "px";
+          cardEl.style.top = card.y + "px";
+        }
+        renderConnectors();
+        return;
+      }
+
+      if (isDrawing && currentStroke && activeZoneForStroke) {
+        const pt = screenToBoard(e.clientX, e.clientY);
+        const z = activeZoneForStroke;
+        const cx = Math.max(z.x + 8, Math.min(z.x + z.w - 8, Math.round(pt.x)));
+        const cy = Math.max(z.y + 48, Math.min(z.y + z.h - 8, Math.round(pt.y)));
+        currentStroke.points.push({ x: cx, y: cy });
+        renderStrokes();
+        return;
+      }
+
+      if (isPanning) {
+        panX = e.clientX - panStart.x;
+        panY = e.clientY - panStart.y;
+        applyTransform();
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (draggingCardId) {
+        const card = boardData.cards[draggingCardId];
+        if (card) {
+          update(ref(db, `${BOARD_PATH}/cards/${draggingCardId}`), { x: card.x, y: card.y });
+        }
+        draggingCardId = null;
+      }
+
+      if (isDrawing && currentStroke) {
+        if (currentStroke.points.length > 1) {
+          set(ref(db, `${BOARD_PATH}/strokes/${currentStroke.id}`), currentStroke);
+        }
+        isDrawing = false;
+        currentStroke = null;
+        activeZoneForStroke = null;
+      }
+
+      if (isPanning) {
+        isPanning = false;
+        viewport.style.cursor = "grab";
+      }
+    });
+
+    // ホイールズーム
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.06 : -0.06;
+      window.zoomBy(delta);
+    }, { passive: false });
+
+    // 消しゴム処理
+    function eraseStrokeAt(x, y) {
+      Object.values(boardData.strokes).forEach(s => {
+        if (!canEditZone(s.zoneId)) return;
+        const hit = (s.points || []).some(p => Math.hypot(p.x - x, p.y - y) < 24);
+        if (hit) {
+          remove(ref(db, `${BOARD_PATH}/strokes/${s.id}`));
+        }
+      });
+    }
+
+    // ユーザー切り替え＆カメラ移動
+    function focusUserZone(userId) {
+      const targetId = userId === "teacher" ? "student1" : userId;
+      const z = ZONES.find(item => item.id === targetId);
+      if (!z) return;
+
+      const vp = document.getElementById("viewport").getBoundingClientRect();
+      scale = Math.min(1.0, Math.max(0.65, (vp.width - 40) / (z.w + 80)));
+      panX = (vp.width / 2) - (z.x + z.w / 2) * scale;
+      panY = (vp.height / 2) - (z.y + z.h / 2) * scale - 10;
+      applyTransform();
+    }
+
+    function fitAllZones() {
+      const vp = document.getElementById("viewport").getBoundingClientRect();
+      scale = Math.min(0.75, Math.max(0.4, (vp.width - 40) / 1920));
+      panX = (vp.width / 2) - 1000 * scale;
+      panY = 10;
+      applyTransform();
+    }
+
+    document.getElementById("userSelect").addEventListener("change", (e) => {
+      currentUser = e.target.value;
+      selectedCardId = null;
+      const teacherCtrls = document.getElementById("teacherControls");
+      if (currentUser === "teacher") {
+        teacherCtrls.classList.remove("hidden");
+        teacherCtrls.classList.add("flex");
+      } else {
+        teacherCtrls.classList.add("hidden");
+        teacherCtrls.classList.remove("flex");
+      }
+      renderAll();
+      focusUserZone(currentUser);
+      showToast(`${USER_LABELS[currentUser]} に切り替えました`);
+    });
+
+    document.getElementById("btnFocusMine").addEventListener("click", () => focusUserZone(currentUser));
+    document.getElementById("btnResetView").addEventListener("click", fitAllZones);
+
+    // 先生用フリーズ・初期化
+    function updateFreezeUI() {
+      const banner = document.getElementById("freezeBanner");
+      const btn = document.getElementById("btnFreeze");
+      const icon = document.getElementById("freezeIcon");
+      const label = document.getElementById("freezeLabel");
+
+      if (isFrozen) {
+        banner.classList.remove("hidden");
+        btn.classList.remove("bg-slate-800");
+        btn.classList.add("bg-amber-600");
+        icon.textContent = "▶";
+        label.textContent = "一時停止を解除";
+      } else {
+        banner.classList.add("hidden");
+        btn.classList.add("bg-slate-800");
+        btn.classList.remove("bg-amber-600");
+        icon.textContent = "⏸";
+        label.textContent = "全員一時停止";
+      }
+    }
+
+    document.getElementById("btnFreeze").addEventListener("click", () => {
+      if (currentUser !== "teacher") return;
+      update(ref(db, `${BOARD_PATH}/meta`), { frozen: !isFrozen });
+    });
+
+    document.getElementById("btnResetBoard").addEventListener("click", () => {
+      if (currentUser !== "teacher") return;
+      if (confirm("ボード全体を初期サンプル状態にリセットしますか？")) {
+        set(ref(db, BOARD_PATH), getInitialSeedData());
+        showToast("🔄 ボードを初期化しました");
+      }
+    });
+
+    // 起動処理
+    renderAll();
+    focusUserZone(currentUser);
+    initRealtimeSync();
+  </script>
+</body>
+</html>
