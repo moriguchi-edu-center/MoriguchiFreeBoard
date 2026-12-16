@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ClassBoard Studio — 共同思考整理＆カードマップ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: モダンで可読性の高い Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 全体のフォントとベーススタイル（SaaS・学習ツール調） */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* 控えめで洗練されたドットグリッド背景 */
+    .board-dot-grid {
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+
+    /* 思考整理カードのスタイルとトランジション */
+    .map-card {
+      transition: box-shadow 0.16s ease, border-color 0.16s ease, transform 0.08s ease;
+    }
+    .map-card.editable:hover {
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -3px rgba(15, 23, 42, 0.04);
+    }
+    .map-card.selected {
+      ring: 2px;
+      box-shadow: 0 0 0 2px #4f46e5, 0 12px 28px -6px rgba(79, 70, 229, 0.18);
+      z-index: 35 !important;
+    }
+    .map-card.dragging {
+      box-shadow: 0 20px 32px -8px rgba(15, 23, 42, 0.18);
+      z-index: 50 !important;
+      opacity: 0.96;
+    }
+
+    /* コネクタ接続用ハンドル（カード上下左右の青いドット） */
+    .connect-handle {
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .map-card.editable:hover .connect-handle,
+    .map-card.selected .connect-handle,
+    .connecting-mode .connect-handle {
+      opacity: 1;
+    }
+    .connect-handle:hover {
+      transform: scale(1.35);
+    }
+
+    /* テキストエリアのクリーン表示 */
+    .card-textarea {
+      resize: none;
+      background: transparent;
+      outline: none;
+      line-height: 1.55;
+    }
+    .card-textarea::-webkit-scrollbar {
+      width: 4px;
+    }
+    .card-textarea::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.25);
+      border-radius: 4px;
+    }
+
+    /* リアクションスタンプのポップアニメーション */
+    @keyframes popScale {
+      0% { transform: scale(0.4); opacity: 0; }
+      75% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .stamp-pop {
+      animation: popScale 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 控えめなトースト通知アニメーション */
+    @keyframes toastSlide {
+      0% { transform: translate(-50%, 14px); opacity: 0; }
+      12% { transform: translate(-50%, 0); opacity: 1; }
+      88% { transform: translate(-50%, 0); opacity: 1; }
+      100% { transform: translate(-50%, -8px); opacity: 0; }
+    }
+    .toast-anim {
+      animation: toastSlide 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- =========================================================
+       上部ヘッダー（モダンな学習ワークスペース風）
+       ========================================================= -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 z-30 shrink-0">
+    <div class="max-w-full px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- 左側：ワークスペースタイトル＆単元情報 -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs">
+          <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base text-slate-900 tracking-tight">ClassBoard Studio</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              探究学習・カードマップ
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">単元テーマ：地域の防災・減災プロジェクト（現状分析と提案）</p>
+        </div>
+      </div>
+
+      <!-- 中央：操作ユーザー切り替え＆ナビゲーション -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+          <span class="text-[11px] font-semibold text-slate-500 px-2 hidden lg:inline">操作アカウント</span>
+          <select id="userSelector" class="bg-white font-semibold text-xs sm:text-sm text-slate-800 py-1.5 px-3 rounded-lg border border-slate-200/90 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer">
+            <option value="teacher">👩‍🏫 先生（管理者）</option>
+            <option value="s1" selected>1番：さとう</option>
+            <option value="s2">2番：すずき</option>
+            <option value="s3">3番：たかはし</option>
+            <option value="s4">4番：たなか</option>
+          </select>
+        </div>
+
+        <!-- マイエリアへ移動ボタン -->
+        <button id="btnJumpMyArea" class="bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold py-2 px-3.5 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span>マイエリアへ</span>
+        </button>
+
+        <!-- 全体表示ボタン -->
+        <button id="btnFitAll" class="bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold py-2 px-3.5 rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+          </svg>
+          <span class="hidden sm:inline">全体表示</span>
+        </button>
+      </div>
+
+      <!-- 右側：先生モード専用コントロール（先生選択時のみ表示） -->
+      <div id="teacherControls" class="hidden flex items-center gap-2">
+        <button id="btnToggleFreeze" class="flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition shadow-2xs cursor-pointer bg-slate-900 text-white hover:bg-slate-800">
+          <span id="freezeDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="freezeLabel">編集を一時停止（フリーズ）</span>
+        </button>
+
+        <button id="btnResetBoard" class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 bg-white transition cursor-pointer" title="サンプルデータに初期化">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- フリーズ中のお知らせバー（落ち着いたアンバー調） -->
+    <div id="freezeBanner" class="hidden bg-amber-50 border-t border-amber-200/80 text-amber-900 text-center py-1.5 px-4 font-semibold text-xs flex items-center justify-center gap-2">
+      <span class="inline-flex w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+      <span>先生が画面をロックしています（現在は閲覧・リアクションのみ可能です）</span>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       選択中のカード用コンテキストメニュー（カード選択時に上部へスマート表示）
+       ========================================================= -->
+  <div id="cardContextMenu" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl px-3 py-1.5 flex items-center gap-1.5">
+    <span class="text-[11px] font-semibold text-slate-400 px-1.5">カード種別</span>
+    <button data-tag="idea" class="tag-select-btn px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-amber-50 text-amber-800 border border-transparent transition cursor-pointer">
+      <span>💡</span><span>アイデア</span>
+    </button>
+    <button data-tag="fact" class="tag-select-btn px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-sky-50 text-sky-800 border border-transparent transition cursor-pointer">
+      <span>📊</span><span>根拠・事実</span>
+    </button>
+    <button data-tag="question" class="tag-select-btn px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-rose-50 text-rose-800 border border-transparent transition cursor-pointer">
+      <span>❓</span><span>疑問・課題</span>
+    </button>
+    <button data-tag="summary" class="tag-select-btn px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-emerald-50 text-emerald-800 border border-transparent transition cursor-pointer">
+      <span>📌</span><span>まとめ</span>
+    </button>
+    <div class="w-px h-4 bg-slate-200 mx-1"></div>
+    <button id="btnContextConnect" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 flex items-center gap-1 transition cursor-pointer" title="別のカードへ矢印をつなぐ">
+      <span>↗️</span><span>矢印でつなぐ</span>
+    </button>
+    <button id="btnContextDelete" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="カードを削除">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       メインキャンバスエリア（ドットグリッド＋パン・ズーム）
+       ========================================================= -->
+  <main id="viewport" class="relative flex-1 w-full h-full overflow-hidden board-dot-grid cursor-grab">
+    
+    <!-- ワールドコンテナ（1920 x 1300） -->
+    <div id="world" class="absolute top-0 left-0 origin-top-left transition-transform duration-75 ease-out" style="width: 1920px; height: 1300px;">
+      
+      <!-- ボード上部の全体ガイドバー -->
+      <div class="absolute top-6 left-10 right-10 flex items-center justify-between bg-white/90 backdrop-blur border border-slate-200/90 rounded-2xl px-6 py-3.5 shadow-2xs">
+        <div class="flex items-center gap-3.5">
+          <div class="w-2.5 h-8 rounded-full bg-indigo-600"></div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">探究テーマ：わたしたちの地域の防災・減災マップ（課題発見〜解決策の提案）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">自分のエリア内でカードを整理し、矢印で思考をつなげましょう。他メンバーのエリアは閲覧とリアクションが可能です。</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200/80">
+          <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <span>エリア保護モード有効</span>
+        </div>
+      </div>
+
+      <!-- 個人エリア（フレーム）描画レイヤー -->
+      <div id="framesContainer"></div>
+
+      <!-- 関連線（矢印コネクタ）SVGレイヤー -->
+      <svg id="connectorsSvg" class="absolute inset-0 w-full h-full pointer-events-none z-15" style="overflow: visible;">
+        <defs>
+          <!-- 通常矢印ヘッド -->
+          <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+          <!-- アクティブ/ホバー矢印ヘッド -->
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5" />
+          </marker>
+        </defs>
+        <g id="connectorsGroup"></g>
+        <!-- ドラッグ中の仮コネクタ線 -->
+        <path id="tempConnectorLine" class="hidden" stroke="#4f46e5" stroke-width="2.5" stroke-dasharray="5,5" fill="none" marker-end="url(#arrow-active)" />
+      </svg>
+
+      <!-- 思考整理カード描画レイヤー -->
+      <div id="cardsContainer" class="z-20"></div>
+
+      <!-- リアクションスタンプ描画レイヤー -->
+      <div id="stampsContainer" class="z-30"></div>
+
+    </div>
+
+    <!-- 右下：ミニマルなズームコントロール -->
+    <div class="fixed bottom-20 sm:bottom-5 right-5 z-20 flex items-center gap-1 bg-white/95 backdrop-blur p-1 rounded-xl shadow-md border border-slate-200/90">
+      <button id="btnZoomOut" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-base flex items-center justify-center transition cursor-pointer" title="縮小">−</button>
+      <div id="zoomLevelText" class="text-xs font-semibold text-slate-600 w-12 text-center">75%</div>
+      <button id="btnZoomIn" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600 font-bold text-base flex items-center justify-center transition cursor-pointer" title="拡大">＋</button>
+    </div>
+
+    <!-- 控えめなトースト通知コンテナ -->
+    <div id="toastContainer" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  </main>
+
+  <!-- =========================================================
+       下部フローティング・ドックツールバー（FigJam / Miro風）
+       ========================================================= -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[96vw]">
+    <div class="bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl rounded-2xl px-2.5 py-1.5 flex items-center gap-1 sm:gap-1.5 overflow-x-auto">
+      
+      <!-- 1. 選択・移動ツール -->
+      <button data-tool="select" class="tool-btn active flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer bg-indigo-600 text-white shadow-xs">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/>
+        </svg>
+        <span>選択・移動</span>
+      </button>
+
+      <div class="w-px h-6 bg-slate-200 mx-0.5"></div>
+
+      <!-- 2. カード追加ツール ＋ 種別プリセット -->
+      <div class="flex items-center bg-slate-100/80 rounded-xl p-0.5 border border-slate-200/60">
+        <button data-tool="card" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs sm:text-sm transition cursor-pointer text-slate-700 hover:bg-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span>カード追加</span>
+        </button>
+        <!-- タグプリセット選択 -->
+        <div class="flex items-center gap-1 px-1.5 border-l border-slate-200 ml-1">
+          <button data-newtag="idea" class="new-tag-btn text-xs px-1.5 py-0.5 rounded-md bg-white shadow-2xs ring-1 ring-indigo-500 font-semibold cursor-pointer" title="💡 アイデア">💡</button>
+          <button data-newtag="fact" class="new-tag-btn text-xs px-1.5 py-0.5 rounded-md hover:bg-white cursor-pointer" title="📊 根拠・事実">📊</button>
+          <button data-newtag="question" class="new-tag-btn text-xs px-1.5 py-0.5 rounded-md hover:bg-white cursor-pointer" title="❓ 疑問・課題">❓</button>
+          <button data-newtag="summary" class="new-tag-btn text-xs px-1.5 py-0.5 rounded-md hover:bg-white cursor-pointer" title="📌 まとめ">📌</button>
+        </div>
+      </div>
+
+      <!-- 3. 矢印・関連線ツール -->
+      <button data-tool="connect" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer text-slate-700 hover:bg-slate-100" title="カード同士を矢印でつなぐ">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+        </svg>
+        <span>矢印でつなぐ</span>
+      </button>
+
+      <!-- 4. フリーハンドペン ＋ カラー -->
+      <div class="flex items-center bg-slate-100/80 rounded-xl p-0.5 border border-slate-200/60">
+        <button data-tool="pen" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs sm:text-sm transition cursor-pointer text-slate-700 hover:bg-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+          </svg>
+          <span>ペン</span>
+        </button>
+        <div class="flex items-center gap-1 px-1.5 border-l border-slate-200 ml-1">
+          <button data-pencolor="#1e293b" class="pen-color-btn w-4 h-4 rounded-full bg-slate-800 ring-2 ring-offset-1 ring-indigo-500 transition cursor-pointer" title="ダークスレート"></button>
+          <button data-pencolor="#e11d48" class="pen-color-btn w-4 h-4 rounded-full bg-rose-600 transition cursor-pointer" title="レッド（添削用）"></button>
+          <button data-pencolor="#2563eb" class="pen-color-btn w-4 h-4 rounded-full bg-blue-600 transition cursor-pointer" title="ブルー"></button>
+          <button data-pencolor="#059669" class="pen-color-btn w-4 h-4 rounded-full bg-emerald-600 transition cursor-pointer" title="エメラルド"></button>
+        </div>
+      </div>
+
+      <!-- 5. 消しゴムツール -->
+      <button data-tool="eraser" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm transition cursor-pointer text-slate-700 hover:bg-slate-100">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+        </svg>
+        <span>消去</span>
+      </button>
+
+      <div class="w-px h-6 bg-slate-200 mx-0.5"></div>
+
+      <!-- 6. リアクションスタンプ（他人のエリアでもOK） -->
+      <div class="flex items-center bg-indigo-50/70 rounded-xl p-0.5 border border-indigo-100">
+        <button data-tool="stamp" class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs sm:text-sm transition cursor-pointer text-indigo-700 hover:bg-white">
+          <span>✨</span>
+          <span>リアクション</span>
+        </button>
+        <div class="flex items-center gap-0.5 px-1.5 border-l border-indigo-200/70 ml-1">
+          <button data-stamp="👍" class="stamp-type-btn text-sm px-1.5 py-0.5 rounded-md bg-white shadow-2xs ring-1 ring-indigo-400 cursor-pointer" title="賛成・いいね">👍</button>
+          <button data-stamp="💡" class="stamp-type-btn text-sm px-1.5 py-0.5 rounded-md hover:bg-white cursor-pointer" title="なるほど・発見">💡</button>
+          <button data-stamp="❓" class="stamp-type-btn text-sm px-1.5 py-0.5 rounded-md hover:bg-white cursor-pointer" title="質問・深掘り">❓</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       カスタム確認モーダル（ボード初期化確認）
+       ========================================================= -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900 mb-2">ボードを初期状態にリセットしますか？</h3>
+      <p class="text-xs text-slate-500 mb-6 leading-relaxed">作成されたカード・関連線・手描きデータはすべて消去され、最初のサンプル配置に戻ります。</p>
+      <div class="flex gap-2.5 justify-end">
+        <button id="btnCancelReset" class="py-2 px-4 rounded-xl font-semibold text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">キャンセル</button>
+        <button id="btnConfirmReset" class="py-2 px-4 rounded-xl font-semibold text-xs bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer">リセット実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       アプリケーションロジック (JavaScript)
+       ========================================================= -->
+  <script>
+    /**
+     * 1. 定数・マスターデータ定義
+     */
+    const STORAGE_KEY = 'classboard_studio_v2';
+
+    // カード種別（タグ）のスタイル定義（落ち着いた学習ツール配色）
+    const CARD_TAGS = {
+      idea: {
+        id: 'idea',
+        label: 'アイデア',
+        icon: '💡',
+        cardBg: 'bg-white',
+        border: 'border-amber-300/90',
+        badgeBg: 'bg-amber-50 text-amber-800 border-amber-200',
+        topStripe: 'bg-amber-400'
+      },
+      fact: {
+        id: 'fact',
+        label: '根拠・事実',
+        icon: '📊',
+        cardBg: 'bg-white',
+        border: 'border-sky-300/90',
+        badgeBg: 'bg-sky-50 text-sky-800 border-sky-200',
+        topStripe: 'bg-sky-500'
+      },
+      question: {
+        id: 'question',
+        label: '疑問・課題',
+        icon: '❓',
+        cardBg: 'bg-white',
+        border: 'border-rose-300/90',
+        badgeBg: 'bg-rose-50 text-rose-800 border-rose-200',
+        topStripe: 'bg-rose-500'
+      },
+      summary: {
+        id: 'summary',
+        label: 'まとめ',
+        icon: '📌',
+        cardBg: 'bg-emerald-50/40',
+        border: 'border-emerald-400/90',
+        badgeBg: 'bg-emerald-100/80 text-emerald-900 border-emerald-200',
+        topStripe: 'bg-emerald-500'
+      }
+    };
+
+    // 4つの個人エリア（2x2グリッド構成）
+    const FRAMES = [
+      {
+        id: 's1',
+        number: '01',
+        name: 'さとう',
+        fullName: '1番：さとう',
+        x: 40,
+        y: 115,
+        width: 900,
+        height: 550,
+        accentHex: '#4f46e5',
+        badgeClass: 'bg-indigo-600'
+      },
+      {
+        id: 's2',
+        number: '02',
+        name: 'すずき',
+        fullName: '2番：すずき',
+        x: 980,
+        y: 115,
+        width: 900,
+        height: 550,
+        accentHex: '#0284c7',
+        badgeClass: 'bg-sky-600'
+      },
+      {
+        id: 's3',
+        number: '03',
+        name: 'たかはし',
+        fullName: '3番：たかはし',
+        x: 40,
+        y: 705,
+        width: 900,
+        height: 550,
+        accentHex: '#059669',
+        badgeClass: 'bg-emerald-600'
+      },
+      {
+        id: 's4',
+        number: '04',
+        name: 'たなか',
+        fullName: '4番：たなか',
+        x: 980,
+        y: 705,
+        width: 900,
+        height: 550,
+        accentHex: '#7c3aed',
+        badgeClass: 'bg-violet-600'
+      }
+    ];
+
+    // 中学生の探究学習を想定した初期サンプルデータ
+    function createInitialData() {
+      return {
+        isFrozen: false,
+        cards: [
+          // 1番：さとう（ハザードマップと避難経路の分析）
+          {
+            id: 'c1',
+            ownerId: 's1',
+            authorName: '1番：さとう',
+            tag: 'fact',
+            x: 80,
+            y: 195,
+            width: 245,
+            height: 155,
+            text: '市のハザードマップを確認したところ、通学路の川沿いエリアは浸水想定が最大2.0mになっている。',
+            reactions: { like: 3, idea: 1, question: 0 }
+          },
+          {
+            id: 'c2',
+            ownerId: 's1',
+            authorName: '1番：さとう',
+            tag: 'question',
+            x: 380,
+            y: 195,
+            width: 245,
+            height: 155,
+            text: '登下校中にゲリラ豪雨が発生した場合、一番近い高台の避難場所まで徒歩何分で移動できるか？',
+            reactions: { like: 2, idea: 0, question: 2 }
+          },
+          {
+            id: 'c3',
+            ownerId: 's1',
+            authorName: '1番：さとう',
+            tag: 'idea',
+            x: 230,
+            y: 410,
+            width: 270,
+            height: 155,
+            text: '実際に通学路を歩いて所要時間を計測し、危険箇所とセットで「中学生向け防災マップ」を作成する。',
+            reactions: { like: 4, idea: 3, question: 0 }
+          },
+
+          // 2番：すずき（避難所運営と中学生の役割）
+          {
+            id: 'c4',
+            ownerId: 's2',
+            authorName: '2番：すずき',
+            tag: 'fact',
+            x: 1020,
+            y: 195,
+            width: 250,
+            height: 155,
+            text: '昨年の防災訓練の記録では、受付や物資の仕分けに人手が足りず混雑が発生していた。',
+            reactions: { like: 2, idea: 1, question: 0 }
+          },
+          {
+            id: 'c5',
+            ownerId: 's2',
+            authorName: '2番：すずき',
+            tag: 'summary',
+            x: 1330,
+            y: 235,
+            width: 260,
+            height: 165,
+            text: '【提案の方向性】\n中学生が担える「情報掲示板の管理」や「高齢者サポート班」の役割マニュアルを生徒会で企画する。',
+            reactions: { like: 5, idea: 2, question: 0 }
+          },
+          {
+            id: 'c6',
+            ownerId: 's2',
+            authorName: '👩‍🏫 先生',
+            tag: 'idea',
+            x: 1040,
+            y: 415,
+            width: 245,
+            height: 135,
+            text: '【先生コメント】\n具体的な課題と役割分担が明確ですね。地域の自主防災組織の方にもインタビューしてみましょう。',
+            reactions: { like: 2, idea: 0, question: 0 }
+          },
+
+          // 3番：たかはし（SNS・デジタルを活用した情報伝達）
+          {
+            id: 'c7',
+            ownerId: 's3',
+            authorName: '3番：たかはし',
+            tag: 'question',
+            x: 80,
+            y: 785,
+            width: 250,
+            height: 150,
+            text: '防災無線は雨音が強いと家の中で聞き取りにくいというアンケート結果が地域で出ている。',
+            reactions: { like: 3, idea: 0, question: 1 }
+          },
+          {
+            id: 'c8',
+            ownerId: 's3',
+            authorName: '3番：たかはし',
+            tag: 'idea',
+            x: 390,
+            y: 805,
+            width: 260,
+            height: 155,
+            text: 'LINEや防災アプリの通知設定方法をまとめた「1枚ガイド」を作り、祖父母世代へ教えるワークショップを開く。',
+            reactions: { like: 4, idea: 2, question: 0 }
+          },
+
+          // 4番：たなか（備蓄品とローリングストックの普及）
+          {
+            id: 'c9',
+            ownerId: 's4',
+            authorName: '4番：たなか',
+            tag: 'fact',
+            x: 1020,
+            y: 785,
+            width: 250,
+            height: 150,
+            text: 'クラス内アンケートの結果、3日分の水・食料を家庭で備蓄している家は全体の42%にとどまった。',
+            reactions: { like: 3, idea: 2, question: 0 }
+          },
+          {
+            id: 'c10',
+            ownerId: 's4',
+            authorName: '4番：たなか',
+            tag: 'summary',
+            x: 1330,
+            y: 805,
+            width: 260,
+            height: 155,
+            text: '普段食べる食品を少し多めに買う「ローリングストック法」の献立アイデアを家庭科の授業と連携して発信する。',
+            reactions: { like: 5, idea: 3, question: 0 }
+          }
+        ],
+        // カード同士をつなぐ関連線（コネクタ）
+        connectors: [
+          { id: 'conn1', ownerId: 's1', fromId: 'c1', toId: 'c2' },
+          { id: 'conn2', ownerId: 's1', fromId: 'c2', toId: 'c3' },
+          { id: 'conn3', ownerId: 's2', fromId: 'c4', toId: 'c5' },
+          { id: 'conn4', ownerId: 's3', fromId: 'c7', toId: 'c8' },
+          { id: 'conn5', ownerId: 's4', fromId: 'c9', toId: 'c10' }
+        ],
+        strokes: {
+          s1: [],
+          s2: [],
+          s3: [],
+          s4: []
+        },
+        stamps: [
+          { id: 'stp1', frameId: 's1', x: 525, y: 420, emoji: '💡', sender: '2番：すずき' },
+          { id: 'stp2', frameId: 's2', x: 1610, y: 245, emoji: '👍', sender: '1番：さとう' }
+        ]
+      };
+    }
+
+    /**
+     * 2. アプリケーション状態管理
+     */
+    let appState = loadState();
+    let currentUser = 's1';
+    let currentTool = 'select'; // 'select' | 'card' | 'connect' | 'pen' | 'eraser' | 'stamp'
+    let newCardTag = 'idea';
+    let selectedPenColor = '#1e293b';
+    let selectedStampEmoji = '👍';
+    let selectedCardId = null;
+
+    // ビューポート（パン・ズーム）
+    let view = { x: 0, y: 0, scale: 0.72 };
+
+    // インタラクション状態
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let isDrawing = false;
+    let activeDrawFrameId = null;
+    let currentStroke = null;
+    let connectSourceCardId = null;
+    let lastToastTime = 0;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('localStorage読み込みエラー:', e);
+      }
+      return createInitialData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('localStorage保存エラー:', e);
+      }
+    }
+
+    /**
+     * 3. 権限チェックロジック
+     */
+    function canEditFrame(frameId) {
+      if (currentUser === 'teacher') return true;
+      if (appState.isFrozen) return false;
+      return currentUser === frameId;
+    }
+
+    function showToast(message, type = 'info') {
+      const now = Date.now();
+      if (now - lastToastTime < 700) return;
+      lastToastTime = now;
+
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styles = {
+        info:    'bg-slate-900/95 text-white border-slate-700',
+        success: 'bg-indigo-600/95 text-white border-indigo-400',
+        freeze:  'bg-amber-700/95 text-white border-amber-400'
+      };
+
+      toast.className = `toast-anim px-4 py-2 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 backdrop-blur-xs ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => toast.remove(), 2600);
+    }
+
+    /**
+     * 4. 画面描画（レンダリング）関数
+     */
+    function renderAll() {
+      updateHeaderUI();
+      updateContextMenu();
+      renderFrames();
+      renderCards();
+      renderConnectors();
+      renderStamps();
+      updateWorldTransform();
+    }
+
+    function updateHeaderUI() {
+      const teacherControls = document.getElementById('teacherControls');
+      const btnJumpMyArea = document.getElementById('btnJumpMyArea');
+      const freezeBanner = document.getElementById('freezeBanner');
+      const btnToggleFreeze = document.getElementById('btnToggleFreeze');
+      const freezeDot = document.getElementById('freezeDot');
+      const freezeLabel = document.getElementById('freezeLabel');
+
+      if (currentUser === 'teacher') {
+        teacherControls.classList.remove('hidden');
+        btnJumpMyArea.classList.add('hidden');
+      } else {
+        teacherControls.classList.add('hidden');
+        btnJumpMyArea.classList.remove('hidden');
+      }
+
+      if (appState.isFrozen) {
+        freezeBanner.classList.remove('hidden');
+        btnToggleFreeze.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition shadow-2xs cursor-pointer bg-amber-600 text-white hover:bg-amber-700';
+        freezeDot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+        freezeLabel.textContent = '一時停止を解除';
+      } else {
+        freezeBanner.classList.add('hidden');
+        btnToggleFreeze.className = 'flex items-center gap-2 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition shadow-2xs cursor-pointer bg-slate-900 text-white hover:bg-slate-800';
+        freezeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        freezeLabel.textContent = '編集を一時停止（フリーズ）';
+      }
+    }
+
+    // 選択中カードのコンテキストメニュー表示更新
+    function updateContextMenu() {
+      const menu = document.getElementById('cardContextMenu');
+      if (!selectedCardId) {
+        menu.classList.add('hidden');
+        return;
+      }
+      const card = appState.cards.find(c => c.id === selectedCardId);
+      if (!card || !canEditFrame(card.ownerId)) {
+        menu.classList.add('hidden');
+        return;
+      }
+
+      menu.classList.remove('hidden');
+      document.querySelectorAll('.tag-select-btn').forEach(btn => {
+        if (btn.dataset.tag === card.tag) {
+          btn.classList.add('ring-1', 'ring-slate-400', 'bg-slate-100');
+        } else {
+          btn.classList.remove('ring-1', 'ring-slate-400', 'bg-slate-100');
+        }
+      });
+    }
+
+    // 4つの個人エリア（フレーム）描画
+    function renderFrames() {
+      const container = document.getElementById('framesContainer');
+      container.innerHTML = '';
+
+      FRAMES.forEach(frame => {
+        const editable = canEditFrame(frame.id);
+        const isMine = currentUser === frame.id;
+
+        const frameEl = document.createElement('div');
+        frameEl.id = `frame-${frame.id}`;
+        frameEl.dataset.frameId = frame.id;
+        frameEl.style.left = `${frame.x}px`;
+        frameEl.style.top = `${frame.y}px`;
+        frameEl.style.width = `${frame.width}px`;
+        frameEl.style.height = `${frame.height}px`;
+
+        const borderStyle = isMine
+          ? 'border-indigo-400 ring-4 ring-indigo-500/10 shadow-md'
+          : 'border-slate-200/90 shadow-xs';
+
+        frameEl.className = `absolute rounded-2xl border-2 ${borderStyle} bg-white/85 backdrop-blur-2xs overflow-hidden flex flex-col transition-all`;
+
+        // スマートなステータスバッジ
+        let statusBadge = '';
+        if (currentUser === 'teacher') {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>管理者編集可
+            </span>`;
+        } else if (editable) {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>編集可（マイエリア）
+            </span>`;
+        } else {
+          statusBadge = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200/80">
+              <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              閲覧のみ（ロック中）
+            </span>`;
+        }
+
+        frameEl.innerHTML = `
+          <!-- フレームヘッダー -->
+          <div class="bg-slate-50/90 border-b border-slate-200/80 px-5 py-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2.5">
+              <span class="${frame.badgeClass} text-white font-bold text-xs px-2 py-0.5 rounded-md tracking-wider">${frame.number}</span>
+              <h3 class="font-bold text-base text-slate-800">${frame.name}</h3>
+            </div>
+            <div>${statusBadge}</div>
+          </div>
+
+          <!-- フレーム内部キャンバス領域 -->
+          <div class="relative flex-1 w-full h-full frame-body" data-frame-id="${frame.id}">
+            <canvas id="canvas-${frame.id}" width="${frame.width}" height="${frame.height - 48}" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          </div>
+        `;
+
+        container.appendChild(frameEl);
+        redrawFrameCanvas(frame.id);
+      });
+
+      bindFrameInteractions();
+    }
+
+    function redrawFrameCanvas(frameId) {
+      const canvas = document.getElementById(`canvas-${frameId}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const strokes = appState.strokes[frameId] || [];
+      strokes.forEach(stroke => {
+        if (!stroke.points || stroke.points.length === 0) return;
+        ctx.beginPath();
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = stroke.width;
+        ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+        }
+        ctx.stroke();
+      });
+    }
+
+    // 思考整理カードの描画
+    function renderCards() {
+      const container = document.getElementById('cardsContainer');
+      container.innerHTML = '';
+
+      appState.cards.forEach(card => {
+        const editable = canEditFrame(card.ownerId);
+        const isSelected = selectedCardId === card.id;
+        const tagInfo = CARD_TAGS[card.tag] || CARD_TAGS.idea;
+
+        const cardEl = document.createElement('div');
+        cardEl.id = `card-${card.id}`;
+        cardEl.dataset.cardId = card.id;
+        cardEl.style.left = `${card.x}px`;
+        cardEl.style.top = `${card.y}px`;
+        cardEl.style.width = `${card.width}px`;
+        cardEl.style.minHeight = `${card.height}px`;
+
+        cardEl.className = `map-card absolute rounded-xl border ${tagInfo.cardBg} ${tagInfo.border} shadow-xs flex flex-col justify-between ${editable ? 'editable cursor-grab' : 'cursor-default'} ${isSelected ? 'selected' : ''}`;
+
+        const reactions = card.reactions || { like: 0, idea: 0, question: 0 };
+
+        // 接続ハンドル（編集可能時のみ表示される上下左右のコネクタポイント）
+        const handlesHtml = editable ? `
+          <div data-handle="right" data-card-id="${card.id}" class="connect-handle absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-indigo-600 border-2 border-white shadow-sm cursor-crosshair z-30" title="ドラッグして矢印をつなぐ"></div>
+          <div data-handle="bottom" data-card-id="${card.id}" class="connect-handle absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-indigo-600 border-2 border-white shadow-sm cursor-crosshair z-30" title="ドラッグして矢印をつなぐ"></div>
+        ` : '';
+
+        cardEl.innerHTML = `
+          ${handlesHtml}
+          <!-- 上部カラーアクセントライン -->
+          <div class="h-1 w-full rounded-t-xl ${tagInfo.topStripe}"></div>
+
+          <!-- カードヘッダー（種別タグバッジ ＆ 作成者） -->
+          <div class="px-3 pt-2.5 pb-1 flex items-center justify-between gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${tagInfo.badgeBg}">
+              <span>${tagInfo.icon}</span>
+              <span>${tagInfo.label}</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-medium text-slate-400">${card.authorName}</span>
+              ${!editable ? `<span class="text-slate-400" title="閲覧のみ"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span>` : ''}
+            </div>
+          </div>
+
+          <!-- カード本文 -->
+          <div class="px-3 py-1.5 flex-1 flex flex-col">
+            <textarea
+              class="card-textarea w-full flex-1 text-[13px] font-medium text-slate-800 placeholder-slate-400 ${editable ? '' : 'pointer-events-none'}"
+              rows="3"
+              placeholder="考えや調べたことを入力..."
+              ${editable ? '' : 'readonly'}
+              data-card-id="${card.id}"
+            >${card.text}</textarea>
+          </div>
+
+          <!-- カードフッター（3種類のリアクションバッジ：誰でも押せる） -->
+          <div class="px-3 pb-2.5 pt-1 flex items-center gap-1.5 border-t border-slate-100">
+            <button class="btn-react flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${reactions.like > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/70' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 border border-slate-200/60'}" data-card-id="${card.id}" data-rtype="like" title="いいね・賛成">
+              <span>👍</span><span>${reactions.like || 0}</span>
+            </button>
+            <button class="btn-react flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${reactions.idea > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200/70' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 border border-slate-200/60'}" data-card-id="${card.id}" data-rtype="idea" title="なるほど・参考になる">
+              <span>💡</span><span>${reactions.idea || 0}</span>
+            </button>
+            <button class="btn-react flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition cursor-pointer ${reactions.question > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200/70' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 border border-slate-200/60'}" data-card-id="${card.id}" data-rtype="question" title="詳しく知りたい・質問">
+              <span>❓</span><span>${reactions.question || 0}</span>
+            </button>
+          </div>
+        `;
+
+        container.appendChild(cardEl);
+      });
+
+      bindCardInteractions();
+    }
+
+    // 関連線（矢印コネクタ）のベジェ曲線描画
+    function renderConnectors() {
+      const group = document.getElementById('connectorsGroup');
+      group.innerHTML = '';
+
+      appState.connectors.forEach(conn => {
+        const fromCard = appState.cards.find(c => c.id === conn.fromId);
+        const toCard = appState.cards.find(c => c.id === conn.toId);
+        if (!fromCard || !toCard) return;
+
+        const pathD = computeConnectorPath(fromCard, toCard);
+        const editable = canEditFrame(conn.ownerId);
+
+        // クリックしやすい透明の太い当たり判定パス ＋ 表示用パス
+        const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        hitPath.setAttribute('d', pathD);
+        hitPath.setAttribute('stroke', 'transparent');
+        hitPath.setAttribute('stroke-width', '14');
+        hitPath.setAttribute('fill', 'none');
+        hitPath.style.pointerEvents = 'stroke';
+        hitPath.style.cursor = editable ? 'pointer' : 'default';
+
+        const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        visiblePath.setAttribute('d', pathD);
+        visiblePath.setAttribute('stroke', '#64748b');
+        visiblePath.setAttribute('stroke-width', '2.2');
+        visiblePath.setAttribute('fill', 'none');
+        visiblePath.setAttribute('marker-end', 'url(#arrow-default)');
+        visiblePath.style.transition = 'stroke 0.15s ease';
+
+        hitPath.addEventListener('mouseenter', () => {
+          visiblePath.setAttribute('stroke', '#4f46e5');
+          visiblePath.setAttribute('stroke-width', '2.8');
+          visiblePath.setAttribute('marker-end', 'url(#arrow-active)');
+        });
+        hitPath.addEventListener('mouseleave', () => {
+          visiblePath.setAttribute('stroke', '#64748b');
+          visiblePath.setAttribute('stroke-width', '2.2');
+          visiblePath.setAttribute('marker-end', 'url(#arrow-default)');
+        });
+
+        hitPath.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (currentTool === 'eraser') {
+            if (!editable) {
+              showToast('他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+              return;
+            }
+            appState.connectors = appState.connectors.filter(c => c.id !== conn.id);
+            saveState();
+            renderConnectors();
+          }
+        });
+
+        group.appendChild(visiblePath);
+        group.appendChild(hitPath);
+      });
+    }
+
+    // 2つのカード間の最適な接続エッジとベジェ曲線パスを計算
+    function computeConnectorPath(fromCard, toCard) {
+      const fCx = fromCard.x + fromCard.width / 2;
+      const fCy = fromCard.y + fromCard.height / 2;
+      const tCx = toCard.x + toCard.width / 2;
+      const tCy = toCard.y + toCard.height / 2;
+
+      const dx = tCx - fCx;
+      const dy = tCy - fCy;
+
+      let startX, startY, endX, endY, c1x, c1y, c2x, c2y;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        // 横方向の接続
+        if (dx >= 0) {
+          startX = fromCard.x + fromCard.width;
+          startY = fCy;
+          endX = toCard.x - 4;
+          endY = tCy;
+        } else {
+          startX = fromCard.x;
+          startY = fCy;
+          endX = toCard.x + toCard.width + 4;
+          endY = tCy;
+        }
+        const offset = Math.max(40, Math.abs(endX - startX) * 0.45);
+        c1x = startX + (dx >= 0 ? offset : -offset);
+        c1y = startY;
+        c2x = endX + (dx >= 0 ? -offset : offset);
+        c2y = endY;
+      } else {
+        // 縦方向の接続
+        if (dy >= 0) {
+          startX = fCx;
+          startY = fromCard.y + fromCard.height;
+          endX = tCx;
+          endY = toCard.y - 4;
+        } else {
+          startX = fCx;
+          startY = fromCard.y;
+          endX = tCx;
+          endY = toCard.y + toCard.height + 4;
+        }
+        const offset = Math.max(40, Math.abs(endY - startY) * 0.45);
+        c1x = startX;
+        c1y = startY + (dy >= 0 ? offset : -offset);
+        c2x = endX;
+        c2y = endY + (dy >= 0 ? -offset : offset);
+      }
+
+      return `M ${startX} ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}`;
+    }
+
+    // リアクションスタンプ描画
+    function renderStamps() {
+      const container = document.getElementById('stampsContainer');
+      container.innerHTML = '';
+
+      appState.stamps.forEach(stamp => {
+        const editable = canEditFrame(stamp.frameId);
+        const el = document.createElement('div');
+        el.style.left = `${stamp.x}px`;
+        el.style.top = `${stamp.y}px`;
+        el.className = 'stamp-pop absolute -translate-x-1/2 -translate-y-1/2 select-none group z-30';
+        el.innerHTML = `
+          <div class="relative flex flex-col items-center">
+            <div class="w-9 h-9 rounded-full bg-white/95 shadow-sm border border-slate-200/80 flex items-center justify-center text-lg cursor-pointer transition-transform group-hover:scale-115">
+              ${stamp.emoji}
+            </div>
+            <span class="opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900/90 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap mt-1 shadow-xs">
+              ${stamp.sender}
+            </span>
+          </div>
+        `;
+
+        el.addEventListener('pointerdown', (e) => {
+          if (currentTool === 'eraser') {
+            e.stopPropagation();
+            if (!editable) {
+              showToast('他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+              return;
+            }
+            appState.stamps = appState.stamps.filter(s => s.id !== stamp.id);
+            saveState();
+            renderStamps();
+          }
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    /**
+     * 5. フレーム・カード・コネクタのインタラクション制御
+     */
+    function bindFrameInteractions() {
+      document.querySelectorAll('.frame-body').forEach(body => {
+        const frameId = body.dataset.frameId;
+        const frameObj = FRAMES.find(f => f.id === frameId);
+
+        body.addEventListener('pointerdown', (e) => {
+          // 選択解除
+          if (selectedCardId) {
+            selectedCardId = null;
+            updateContextMenu();
+            renderCards();
+          }
+
+          // リアクションスタンプは誰でも・どのエリアにも押せる
+          if (currentTool === 'stamp') {
+            e.stopPropagation();
+            const rect = body.getBoundingClientRect();
+            const localX = (e.clientX - rect.left) / view.scale;
+            const localY = (e.clientY - rect.top) / view.scale;
+
+            appState.stamps.push({
+              id: 'stp_' + Date.now(),
+              frameId: frameId,
+              x: frameObj.x + localX,
+              y: frameObj.y + 48 + localY,
+              emoji: selectedStampEmoji,
+              sender: getCurrentUserLabel()
+            });
+            saveState();
+            renderStamps();
+            showToast(`${selectedStampEmoji} リアクションを送信しました`, 'success');
+            return;
+          }
+
+          if (currentTool === 'select') return;
+
+          e.stopPropagation();
+
+          // 権限チェック
+          if (!canEditFrame(frameId)) {
+            if (appState.isFrozen) {
+              showToast('先生が画面をロックしているため、現在は編集できません', 'freeze');
+            } else {
+              showToast('他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+            }
+            return;
+          }
+
+          const rect = body.getBoundingClientRect();
+          const localX = (e.clientX - rect.left) / view.scale;
+          const localY = (e.clientY - rect.top) / view.scale;
+
+          // カード追加ツール
+          if (currentTool === 'card') {
+            const cardW = 245;
+            const cardH = 150;
+            const safeX = Math.max(frameObj.x + 20, Math.min(frameObj.x + localX - cardW / 2, frameObj.x + frameObj.width - cardW - 20));
+            const safeY = Math.max(frameObj.y + 64, Math.min(frameObj.y + 48 + localY - 30, frameObj.y + frameObj.height - cardH - 20));
+
+            const newCard = {
+              id: 'card_' + Date.now(),
+              ownerId: frameId,
+              authorName: getCurrentUserLabel(),
+              tag: newCardTag,
+              x: safeX,
+              y: safeY,
+              width: cardW,
+              height: cardH,
+              text: '',
+              reactions: { like: 0, idea: 0, question: 0 }
+            };
+
+            appState.cards.push(newCard);
+            selectedCardId = newCard.id;
+            saveState();
+            renderCards();
+            updateContextMenu();
+            setTool('select');
+            setTimeout(() => {
+              const ta = document.querySelector(`textarea[data-card-id="${newCard.id}"]`);
+              if (ta) ta.focus();
+            }, 30);
+            return;
+          }
+
+          // フリーハンドペン
+          if (currentTool === 'pen') {
+            isDrawing = true;
+            activeDrawFrameId = frameId;
+            currentStroke = {
+              id: 'str_' + Date.now(),
+              color: selectedPenColor,
+              width: 3,
+              points: [{ x: localX, y: localY }]
+            };
+            if (!appState.strokes[frameId]) appState.strokes[frameId] = [];
+            appState.strokes[frameId].push(currentStroke);
+            redrawFrameCanvas(frameId);
+            body.setPointerCapture(e.pointerId);
+            return;
+          }
+
+          // 消しゴム
+          if (currentTool === 'eraser') {
+            eraseStrokeAt(frameId, localX, localY);
+          }
+        });
+
+        body.addEventListener('pointermove', (e) => {
+          if (!isDrawing || activeDrawFrameId !== frameId || !currentStroke) return;
+          const rect = body.getBoundingClientRect();
+          const rawX = (e.clientX - rect.left) / view.scale;
+          const rawY = (e.clientY - rect.top) / view.scale;
+          const clampedX = Math.max(4, Math.min(rawX, frameObj.width - 4));
+          const clampedY = Math.max(4, Math.min(rawY, frameObj.height - 52));
+
+          currentStroke.points.push({ x: clampedX, y: clampedY });
+          redrawFrameCanvas(frameId);
+        });
+
+        body.addEventListener('pointerup', (e) => {
+          if (isDrawing && activeDrawFrameId === frameId) {
+            isDrawing = false;
+            activeDrawFrameId = null;
+            currentStroke = null;
+            saveState();
+            try { body.releasePointerCapture(e.pointerId); } catch (_) {}
+          }
+        });
+      });
+    }
+
+    function eraseStrokeAt(frameId, x, y) {
+      const strokes = appState.strokes[frameId] || [];
+      const threshold = 22;
+      const beforeCount = strokes.length;
+
+      appState.strokes[frameId] = strokes.filter(stroke => {
+        return !stroke.points.some(pt => Math.hypot(pt.x - x, pt.y - y) < threshold);
+      });
+
+      if (appState.strokes[frameId].length !== beforeCount) {
+        saveState();
+        redrawFrameCanvas(frameId);
+      }
+    }
+
+    function bindCardInteractions() {
+      // 1. コネクタ接続ハンドル（ドラッグで矢印を引く）
+      document.querySelectorAll('.connect-handle').forEach(handle => {
+        handle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const sourceId = handle.dataset.cardId;
+          const sourceCard = appState.cards.find(c => c.id === sourceId);
+          if (!sourceCard || !canEditFrame(sourceCard.ownerId)) return;
+
+          startConnectorDrag(sourceCard, e);
+        });
+      });
+
+      // 2. カード本体（選択・ドラッグ移動・矢印接続ツール受け皿）
+      document.querySelectorAll('.map-card').forEach(cardEl => {
+        const cardId = cardEl.dataset.cardId;
+        const cardData = appState.cards.find(c => c.id === cardId);
+        if (!cardData) return;
+
+        const frameObj = FRAMES.find(f => f.id === cardData.ownerId);
+        const editable = canEditFrame(cardData.ownerId);
+
+        cardEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button') || e.target.closest('.connect-handle')) return;
+
+          // 矢印でつなぐツール選択中の場合
+          if (currentTool === 'connect') {
+            e.stopPropagation();
+            if (!editable) {
+              showToast('他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+              return;
+            }
+            if (!connectSourceCardId) {
+              connectSourceCardId = cardId;
+              selectedCardId = cardId;
+              renderCards();
+              showToast('つなぎ先のカードをクリックしてください', 'success');
+            } else if (connectSourceCardId !== cardId) {
+              const srcCard = appState.cards.find(c => c.id === connectSourceCardId);
+              if (srcCard && srcCard.ownerId === cardData.ownerId) {
+                createConnector(srcCard.ownerId, connectSourceCardId, cardId);
+              } else {
+                showToast('同じエリア内のカード同士のみ矢印でつなげます', 'info');
+              }
+              connectSourceCardId = null;
+              setTool('select');
+            }
+            return;
+          }
+
+          // 消しゴムツール選択中の場合
+          if (currentTool === 'eraser') {
+            e.stopPropagation();
+            if (!editable) {
+              showToast('他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+              return;
+            }
+            deleteCardById(cardId);
+            return;
+          }
+
+          // リアクションツール選択中の場合
+          if (currentTool === 'stamp') {
+            e.stopPropagation();
+            cardData.reactions.like = (cardData.reactions.like || 0) + 1;
+            saveState();
+            renderCards();
+            showToast('👍 カードにリアクションしました', 'success');
+            return;
+          }
+
+          // テキストエリア直接クリック時の処理
+          if (e.target.tagName === 'TEXTAREA') {
+            if (!editable) {
+              e.stopPropagation();
+              showToast(appState.isFrozen ? '先生が画面をロックしています' : '他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+            } else {
+              selectedCardId = cardId;
+              updateContextMenu();
+            }
+            return;
+          }
+
+          e.stopPropagation();
+
+          // 権限がない場合はブロック通知
+          if (!editable) {
+            showToast(appState.isFrozen ? '先生が画面をロックしています' : '他のメンバーのエリアは編集できません（リアクションのみ可能です）', 'info');
+            return;
+          }
+
+          // 選択状態にしてコンテキストメニューを表示
+          if (selectedCardId !== cardId) {
+            selectedCardId = cardId;
+            renderCards();
+            updateContextMenu();
+          }
+
+          // ドラッグ移動開始
+          const freshCardEl = document.getElementById(`card-${cardId}`);
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = cardData.x;
+          const origY = cardData.y;
+
+          freshCardEl.classList.add('dragging');
+          freshCardEl.setPointerCapture(e.pointerId);
+
+          const onMove = (moveEvt) => {
+            const dx = (moveEvt.clientX - startX) / view.scale;
+            const dy = (moveEvt.clientY - startY) / view.scale;
+
+            const minX = frameObj.x + 16;
+            const maxX = frameObj.x + frameObj.width - cardData.width - 16;
+            const minY = frameObj.y + 56;
+            const maxY = frameObj.y + frameObj.height - cardData.height - 16;
+
+            cardData.x = Math.max(minX, Math.min(origX + dx, maxX));
+            cardData.y = Math.max(minY, Math.min(origY + dy, maxY));
+
+            freshCardEl.style.left = `${cardData.x}px`;
+            freshCardEl.style.top = `${cardData.y}px`;
+            renderConnectors();
+          };
+
+          const onUp = (upEvt) => {
+            freshCardEl.classList.remove('dragging');
+            try { freshCardEl.releasePointerCapture(upEvt.pointerId); } catch (_) {}
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            saveState();
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      // 3. テキスト入力自動保存
+      document.querySelectorAll('.card-textarea').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const id = e.target.dataset.cardId;
+          const card = appState.cards.find(c => c.id === id);
+          if (card && canEditFrame(card.ownerId)) {
+            card.text = e.target.value;
+            saveState();
+          }
+        });
+      });
+
+      // 4. リアクションボタン（👍 💡 ❓ 誰でも押せる）
+      document.querySelectorAll('.btn-react').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.cardId;
+          const rtype = btn.dataset.rtype;
+          const card = appState.cards.find(c => c.id === id);
+          if (card) {
+            if (!card.reactions) card.reactions = { like: 0, idea: 0, question: 0 };
+            card.reactions[rtype] = (card.reactions[rtype] || 0) + 1;
+            saveState();
+            renderCards();
+          }
+        });
+      });
+    }
+
+    // コネクタハンドルからのドラッグ接続処理
+    function startConnectorDrag(sourceCard, startEvent) {
+      const tempLine = document.getElementById('tempConnectorLine');
+      const worldRect = world.getBoundingClientRect();
+      const startX = sourceCard.x + sourceCard.width / 2;
+      const startY = sourceCard.y + sourceCard.height / 2;
+
+      tempLine.classList.remove('hidden');
+
+      const onMove = (e) => {
+        const curX = (e.clientX - worldRect.left) / view.scale;
+        const curY = (e.clientY - worldRect.top) / view.scale;
+        tempLine.setAttribute('d', `M ${startX} ${startY} L ${curX} ${curY}`);
+      };
+
+      const onUp = (e) => {
+        tempLine.classList.add('hidden');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+
+        const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+        const targetCardEl = targetEl ? targetEl.closest('.map-card') : null;
+        if (targetCardEl) {
+          const targetId = targetCardEl.dataset.cardId;
+          const targetCard = appState.cards.find(c => c.id === targetId);
+          if (targetCard && targetCard.id !== sourceCard.id) {
+            if (targetCard.ownerId === sourceCard.ownerId) {
+              createConnector(sourceCard.ownerId, sourceCard.id, targetCard.id);
+            } else {
+              showToast('同じエリア内のカード同士のみ矢印でつなげます', 'info');
+            }
+          }
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function createConnector(ownerId, fromId, toId) {
+      const exists = appState.connectors.some(c => c.fromId === fromId && c.toId === toId);
+      if (exists) return;
+      appState.connectors.push({
+        id: 'conn_' + Date.now(),
+        ownerId,
+        fromId,
+        toId
+      });
+      saveState();
+      renderConnectors();
+      showToast('矢印でカードをつなぎました', 'success');
+    }
+
+    function deleteCardById(cardId) {
+      appState.cards = appState.cards.filter(c => c.id !== cardId);
+      appState.connectors = appState.connectors.filter(conn => conn.fromId !== cardId && conn.toId !== cardId);
+      if (selectedCardId === cardId) selectedCardId = null;
+      saveState();
+      updateContextMenu();
+      renderCards();
+      renderConnectors();
+    }
+
+    /**
+     * 6. ビューポート操作（パン移動・ズーム・ジャンプ）
+     */
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+
+    function updateWorldTransform() {
+      world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+      document.getElementById('zoomLevelText').textContent = `${Math.round(view.scale * 100)}%`;
+    }
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.map-card') || e.target.closest('button')) return;
+      isPanning = true;
+      panStart = { x: e.clientX - view.x, y: e.clientY - view.y };
+      viewport.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      view.x = e.clientX - panStart.x;
+      view.y = e.clientY - panStart.y;
+      updateWorldTransform();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isPanning) {
+        isPanning = false;
+        viewport.style.cursor = currentTool === 'select' ? 'grab' : 'crosshair';
+      }
+    });
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+      applyZoom(zoomFactor, e.clientX, e.clientY);
+    }, { passive: false });
+
+    function applyZoom(factor, centerX, centerY) {
+      const rect = viewport.getBoundingClientRect();
+      const cx = centerX !== undefined ? centerX - rect.left : rect.width / 2;
+      const cy = centerY !== undefined ? centerY - rect.top : rect.height / 2;
+
+      const newScale = Math.max(0.35, Math.min(1.6, view.scale * factor));
+      const ratio = newScale / view.scale;
+
+      view.x = cx - (cx - view.x) * ratio;
+      view.y = cy - (cy - view.y) * ratio;
+      view.scale = newScale;
+      updateWorldTransform();
+    }
+
+    function fitAllBoard() {
+      const rect = viewport.getBoundingClientRect();
+      const boardW = 1920;
+      const boardH = 1300;
+      const pad = 40;
+
+      const scaleX = (rect.width - pad) / boardW;
+      const scaleY = (rect.height - 90) / boardH;
+      view.scale = Math.max(0.35, Math.min(scaleX, scaleY, 1.0));
+
+      view.x = (rect.width - boardW * view.scale) / 2;
+      view.y = Math.max(10, (rect.height - 60 - boardH * view.scale) / 2);
+      updateWorldTransform();
+    }
+
+    function jumpToUserFrame(userId) {
+      const frame = FRAMES.find(f => f.id === userId);
+      if (!frame) {
+        fitAllBoard();
+        return;
+      }
+      const rect = viewport.getBoundingClientRect();
+      const scaleX = (rect.width - 48) / frame.width;
+      const scaleY = (rect.height - 120) / frame.height;
+      view.scale = Math.max(0.5, Math.min(scaleX, scaleY, 1.02));
+
+      view.x = (rect.width - frame.width * view.scale) / 2 - frame.x * view.scale;
+      view.y = (rect.height - 60 - frame.height * view.scale) / 2 - frame.y * view.scale;
+      updateWorldTransform();
+    }
+
+    /**
+     * 7. ツールバー・コンテキストメニューのイベント設定
+     */
+    function getCurrentUserLabel() {
+      if (currentUser === 'teacher') return '👩‍🏫 先生';
+      const f = FRAMES.find(item => item.id === currentUser);
+      return f ? f.fullName : 'ゲスト';
+    }
+
+    function setTool(toolName) {
+      currentTool = toolName;
+      if (toolName !== 'connect') connectSourceCardId = null;
+
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const isTarget = btn.dataset.tool === toolName;
+        if (isTarget) {
+          btn.classList.add('bg-indigo-600', 'text-white', 'shadow-xs');
+          btn.classList.remove('text-slate-700', 'text-indigo-700', 'hover:bg-white', 'hover:bg-slate-100');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-xs');
+          btn.classList.add(btn.dataset.tool === 'stamp' ? 'text-indigo-700' : 'text-slate-700');
+        }
+      });
+      viewport.style.cursor = toolName === 'select' ? 'grab' : 'crosshair';
+    }
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setTool(btn.dataset.tool);
+        if (btn.dataset.tool === 'connect') {
+          showToast('つなぎ元のカードをクリックしてください', 'info');
+        }
+      });
+    });
+
+    // 新規カードタグプリセット選択
+    document.querySelectorAll('.new-tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        newCardTag = btn.dataset.newtag;
+        document.querySelectorAll('.new-tag-btn').forEach(b => b.classList.remove('bg-white', 'shadow-2xs', 'ring-1', 'ring-indigo-500', 'font-semibold'));
+        btn.classList.add('bg-white', 'shadow-2xs', 'ring-1', 'ring-indigo-500', 'font-semibold');
+        setTool('card');
+      });
+    });
+
+    // ペンカラー選択
+    document.querySelectorAll('.pen-color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedPenColor = btn.dataset.pencolor;
+        document.querySelectorAll('.pen-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-offset-1', 'ring-indigo-500'));
+        btn.classList.add('ring-2', 'ring-offset-1', 'ring-indigo-500');
+        setTool('pen');
+      });
+    });
+
+    // リアクションスタンプ種類選択
+    document.querySelectorAll('.stamp-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedStampEmoji = btn.dataset.stamp;
+        document.querySelectorAll('.stamp-type-btn').forEach(b => b.classList.remove('bg-white', 'shadow-2xs', 'ring-1', 'ring-indigo-400'));
+        btn.classList.add('bg-white', 'shadow-2xs', 'ring-1', 'ring-indigo-400');
+        setTool('stamp');
+      });
+    });
+
+    // コンテキストメニュー：カード種別（タグ）変更
+    document.querySelectorAll('.tag-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!selectedCardId) return;
+        const card = appState.cards.find(c => c.id === selectedCardId);
+        if (card && canEditFrame(card.ownerId)) {
+          card.tag = btn.dataset.tag;
+          saveState();
+          updateContextMenu();
+          renderCards();
+        }
+      });
+    });
+
+    // コンテキストメニュー：矢印でつなぐ
+    document.getElementById('btnContextConnect').addEventListener('click', () => {
+      if (!selectedCardId) return;
+      connectSourceCardId = selectedCardId;
+      setTool('connect');
+      showToast('つなぎ先のカードをクリックしてください', 'info');
+    });
+
+    // コンテキストメニュー：カード削除
+    document.getElementById('btnContextDelete').addEventListener('click', () => {
+      if (!selectedCardId) return;
+      const card = appState.cards.find(c => c.id === selectedCardId);
+      if (card && canEditFrame(card.ownerId)) {
+        deleteCardById(selectedCardId);
+      }
+    });
+
+    // ユーザー切り替え
+    document.getElementById('userSelector').addEventListener('change', (e) => {
+      currentUser = e.target.value;
+      selectedCardId = null;
+      renderAll();
+      if (currentUser === 'teacher') {
+        fitAllBoard();
+        showToast('先生（管理者）モードに切り替えました', 'success');
+      } else {
+        jumpToUserFrame(currentUser);
+        const f = FRAMES.find(item => item.id === currentUser);
+        showToast(`${f.fullName} のアカウントに切り替えました`, 'success');
+      }
+    });
+
+    // ナビゲーション・ズームボタン
+    document.getElementById('btnJumpMyArea').addEventListener('click', () => jumpToUserFrame(currentUser));
+    document.getElementById('btnFitAll').addEventListener('click', fitAllBoard);
+    document.getElementById('btnZoomIn').addEventListener('click', () => applyZoom(1.15));
+    document.getElementById('btnZoomOut').addEventListener('click', () => applyZoom(0.85));
+
+    // 先生モード：編集一時停止（フリーズ）
+    document.getElementById('btnToggleFreeze').addEventListener('click', () => {
+      if (currentUser !== 'teacher') return;
+      appState.isFrozen = !appState.isFrozen;
+      selectedCardId = null;
+      saveState();
+      renderAll();
+      showToast(
+        appState.isFrozen ? '全員の編集を一時停止しました' : '編集ロックを解除しました',
+        'freeze'
+      );
+    });
+
+    // 先生モード：初期化モーダル
+    const confirmModal = document.getElementById('confirmModal');
+    document.getElementById('btnResetBoard').addEventListener('click', () => confirmModal.classList.remove('hidden'));
+    document.getElementById('btnCancelReset').addEventListener('click', () => confirmModal.classList.add('hidden'));
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      appState = createInitialData();
+      selectedCardId = null;
+      saveState();
+      confirmModal.classList.add('hidden');
+      renderAll();
+      showToast('ボードを初期状態にリセットしました', 'success');
+    });
+
+    /**
+     * 8. 初回起動処理
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      setTimeout(() => {
+        fitAllBoard();
+      }, 50);
+    });
+
+    window.addEventListener('resize', updateWorldTransform);
+  </script>
+</body>
+</html>
